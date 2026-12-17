@@ -27,4 +27,4 @@
 
 ### Тесты
 
-- 55 модульных тестов (`node --test test/`), включая новые `security.test.js` и `branding.test.js`.
+- 55 модульных тестов (`node --test`), включая новые `security.test.js` и `branding.test.js`.
