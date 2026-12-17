@@ -17,7 +17,7 @@
 
 <p align="center">
   <a href="https://dahoh666.github.io/claude-backup/"><img src="https://img.shields.io/badge/%D1%81%D0%B0%D0%B9%D1%82-%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82%D0%B0-6d8bff?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Сайт проекта"></a>
-  <a href="https://github.com/DaHoH666/claude-backup/releases/download/v1.0.0/Claude-Backup-1.0.0-win-x64.exe"><img src="https://img.shields.io/badge/%D1%81%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-EXE%20%D0%B4%D0%BB%D1%8F%20Windows-6d8bff?style=for-the-badge&logo=windows11&logoColor=white" alt="Скачать EXE для Windows"></a>
+  <a href="https://github.com/DaHoH666/claude-backup/releases/download/v1.1.0/Claude-Backup-1.1.0-win-x64.exe"><img src="https://img.shields.io/badge/%D1%81%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-EXE%20%D0%B4%D0%BB%D1%8F%20Windows-6d8bff?style=for-the-badge&logo=windows11&logoColor=white" alt="Скачать EXE для Windows"></a>
 </p>
 
 <p align="center">
@@ -43,12 +43,12 @@
 
 | Платформа | Файл | Размер | SHA-256 |
 | --- | --- | --- | --- |
-| Windows 10/11 x64 | [`Claude-Backup-1.0.0-win-x64.exe`](https://github.com/DaHoH666/claude-backup/releases/download/v1.0.0/Claude-Backup-1.0.0-win-x64.exe) | ≈ 106 МБ | `8FF5E901C97546D839EFAAB7ECF76C47A2E5A7F99A177F1213FF22C6350FE3F5` |
+| Windows 10/11 x64 | [`Claude-Backup-1.1.0-win-x64.exe`](https://github.com/DaHoH666/claude-backup/releases/download/v1.1.0/Claude-Backup-1.1.0-win-x64.exe) | ≈ 106 МБ | `A49CFE960BAC77A4F61CCE80523A88D6AD5D349345420ECB6FC9DAE7AD0ED60A` |
 
 Проверить файл после скачивания:
 
 ```powershell
-Get-FileHash .\Claude-Backup-1.0.0-win-x64.exe -Algorithm SHA256
+Get-FileHash .\Claude-Backup-1.1.0-win-x64.exe -Algorithm SHA256
 ```
 
 ## Скриншоты
@@ -68,7 +68,7 @@ Get-FileHash .\Claude-Backup-1.0.0-win-x64.exe -Algorithm SHA256
 - **Понятный отчёт.** Построчный лог команд (MCP-определения маскируются) и итог: восстановлено / пропущено / ошибок. Повторное восстановление идемпотентно.
 - **Безопасная работа с существующими данными.** Скилл, который уже есть на целевом ПК, пропускается; заменяется только по явной галочке «Перезаписывать существующие скиллы». Чужие MCP-серверы с тем же именем и другим определением не перезаписываются — фиксируется конфликт. `settings.json` и `~/.claude.json` напрямую не редактируются.
 - **Дизайн Liquid Glass.** Тёмная «стеклянная» тема с размытием, плавающими бликами и поддержкой системной настройки «Уменьшение движения».
-- **Собственный логотип и иконка.** Круговой значок восстановления вокруг точки-снимка; SVG-мастер и готовые PNG/ICO в репозитории, анимированная версия `assets/logo-animated.svg` — для сайта и README.
+- **Собственный логотип и иконка.** Круговой значок восстановления вокруг точки-снимка; SVG-мастер и готовые PNG/ICO в репозитории, анимированная версия `assets/logo-animated.svg` используется в README, на сайте и в шапке самого приложения.
 
 ## Установка и запуск из исходников
 
@@ -92,7 +92,7 @@ $env:CSC_IDENTITY_AUTO_DISCOVERY = 'false'
 npm run dist
 ```
 
-Готовый файл: `dist\Claude-Backup-1.0.0-win-x64.exe` — портативный однофайловый EXE для Windows x64. Сборка не подписана сертификатом кода (`signExecutable: false`), поэтому SmartScreen при первом запуске может предупредить о неизвестном издателе.
+Готовый файл: `dist\Claude-Backup-1.1.0-win-x64.exe` — портативный однофайловый EXE для Windows x64. Сборка не подписана сертификатом кода (`signExecutable: false`), поэтому SmartScreen при первом запуске может предупредить о неизвестном издателе.
 
 Перерисовать иконки из `assets/logo.svg`:
 
@@ -100,7 +100,7 @@ npm run dist
 npm run icon
 ```
 
-Скрипт обновляет `src/renderer/assets/logo.svg`, `src/renderer/assets/icon.png`, `build/icon.png`, `build/icon.ico` (16–256 px) и `assets/logo-512.png`.
+Скрипт обновляет `src/renderer/assets/logo.svg` и `src/renderer/assets/icon.png`, копирует анимированный `src/renderer/assets/logo-animated.svg`, а также пишет `build/icon.png`, `build/icon.ico` (16–256 px) и `assets/logo-512.png`.
 
 ## Тесты
 
@@ -136,7 +136,7 @@ CI (`.github/workflows/ci.yml`) запускает тесты на Windows с No
   "format": "claude-backup",
   "formatVersion": 1,
   "createdAt": "2026-12-17T10:00:00.000Z",
-  "app": { "name": "Claude Backup", "version": "1.0.0" },
+  "app": { "name": "Claude Backup", "version": "1.1.0" },
   "source": { "hostname": "PC-NAME", "platform": "win32", "claudeVersion": "2.1.351" },
   "marketplaces": [
     { "name": "addy-agent-skills", "source": { "source": "github", "repo": "addyosmani/agent-skills" } }
@@ -189,7 +189,7 @@ src/main/          главный процесс Electron
   manifest.js      создание, сериализация и валидация манифеста
   restorer.js      план и выполнение восстановления
   service.js       связывание модулей без Electron (удобно для тестов)
-src/renderer/      интерфейс: index.html, styles.css, app.js, assets/
+src/renderer/      интерфейс: index.html, styles.css, app.js, assets/ (логотипы и иконка)
 test/              модульные тесты (node --test)
 .github/           CI, CodeQL, Dependabot и шаблоны issue/PR
 ```
