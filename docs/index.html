@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claude Backup — всё окружение Claude Code в одном файле</title>
+  <meta name="description" content="Claude Backup — открытое приложение для Windows: сохраняет скиллы, плагины, маркетплейсы и MCP-серверы Claude Code в один JSON-файл и восстанавливает их на другом компьютере.">
+  <meta name="theme-color" content="#0a0c11">
+  <link rel="canonical" href="https://dahoh666.github.io/claude-backup/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Claude Backup">
+  <meta property="og:title" content="Claude Backup — всё окружение Claude Code в одном файле">
+  <meta property="og:description" content="Скиллы, плагины, маркетплейсы и MCP-серверы Claude Code в одном JSON-файле. Portable EXE для Windows, MIT.">
+  <meta property="og:url" content="https://dahoh666.github.io/claude-backup/">
+  <meta property="og:image" content="https://dahoh666.github.io/claude-backup/assets/og.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:locale" content="ru_RU">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Claude Backup — всё окружение Claude Code в одном файле">
+  <meta name="twitter:description" content="Скиллы, плагины, маркетплейсы и MCP-серверы Claude Code в одном JSON-файле. Portable EXE для Windows, MIT.">
+  <meta name="twitter:image" content="https://dahoh666.github.io/claude-backup/assets/og.png">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="preload" href="assets/fonts/golos-cyr.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/golos-lat.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+
+  <div class="ambient" aria-hidden="true">
+    <span class="ambient-rings"></span>
+    <span class="ambient-blob b1"></span>
+    <span class="ambient-blob b2"></span>
+  </div>
+
+  <header class="topbar">
+    <div class="wrap topbar-in">
+      <a class="brand" href="#top" aria-label="Claude Backup — наверх">
+        <img src="assets/logo.svg" width="34" height="34" alt="">
+        <span>Claude Backup</span>
+      </a>
+      <nav class="topnav" aria-label="Разделы страницы">
+        <a href="#inside">Что внутри</a>
+        <a href="#restore">Восстановление</a>
+        <a href="#shots">Экраны</a>
+        <a href="#security">Безопасность</a>
+      </nav>
+      <div class="topbar-actions">
+        <a class="btn btn-ghost btn-sm btn-icon" href="https://github.com/DaHoH666/claude-backup" rel="noopener">
+          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2.18c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+          <span>GitHub</span>
+        </a>
+        <a class="btn btn-primary btn-sm" href="#download">Скачать</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero" id="top">
+      <div class="wrap">
+        <div class="hero-badges hero-in" data-reveal>
+          <span class="tag tag-ver">v1.0.0</span>
+          <span class="tag">Windows 10/11 x64</span>
+          <span class="tag">MIT</span>
+        </div>
+        <h1 class="hero-in" data-reveal style="--d:60ms">Всё окружение Claude&nbsp;Code —<br><span class="hl">в одном файле</span></h1>
+        <p class="lead hero-in" data-reveal style="--d:120ms">Claude Backup сохраняет установленные скиллы, плагины, маркетплейсы и MCP-серверы в один переносимый JSON-файл — и восстанавливает их на другом компьютере штатными командами Claude&nbsp;Code CLI.</p>
+        <div class="cta-row hero-in" data-reveal style="--d:180ms">
+          <a class="btn btn-primary btn-lg" href="https://github.com/DaHoH666/claude-backup/releases/download/v1.0.0/Claude-Backup-1.0.0-win-x64.exe" download>
+            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>
+            <span>Скачать Claude-Backup-1.0.0-win-x64.exe</span>
+          </a>
+          <a class="btn btn-ghost btn-lg" href="https://github.com/DaHoH666/claude-backup" rel="noopener">Исходный код на GitHub</a>
+        </div>
+        <p class="fineprint hero-in" data-reveal style="--d:240ms">Портативный EXE для Windows 10/11 x64, 106 МБ. Установка не нужна.</p>
+
+        <div class="stage" role="img" aria-label="Схема переноса: файл claude-backup-2026-12-17.json собирает скиллы, плагины, маркетплейсы и MCP-серверы в один JSON-файл" data-reveal style="--d:200ms">
+          <span class="stage-ring sr-3" aria-hidden="true"></span>
+          <span class="stage-ring sr-2" aria-hidden="true"></span>
+          <span class="stage-ring sr-arc" aria-hidden="true"></span>
+          <span class="stage-ring sr-1" aria-hidden="true"></span>
+          <span class="orb-packet" aria-hidden="true"><i class="packet"></i></span>
+          <div class="orb" aria-hidden="true">
+            <span class="orb-item" style="--a:-45deg"><span class="chip"><i></i><code>skills/</code></span></span>
+            <span class="orb-item" style="--a:45deg"><span class="chip"><i></i><code>plugins/</code></span></span>
+            <span class="orb-item" style="--a:135deg"><span class="chip"><i></i><code>mcpServers/</code></span></span>
+            <span class="orb-item" style="--a:-135deg"><span class="chip"><i></i><code>marketplaces/</code></span></span>
+          </div>
+          <div class="stage-core" aria-hidden="true">
+            <div class="core">
+              <span class="core-ico">
+                <svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>
+              </span>
+              <span class="core-txt">
+                <b class="core-name">claude-backup-2026-12-17.json</b>
+                <span class="core-sub">один файл, четыре коллекции</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <ul class="hero-facts" data-reveal>
+          <li>
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".45"/><path d="m8 12.3 2.7 2.7 5.5-5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Сканирует <code>~/.claude</code> только на чтение</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".45"/><path d="m8 12.3 2.7 2.7 5.5-5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Проверяет файл до первого действия</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".45"/><path d="m8 12.3 2.7 2.7 5.5-5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Повторное восстановление идемпотентно</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- WHAT IS INSIDE -->
+    <section class="sec" id="inside">
+      <div class="wrap">
+        <h2 data-reveal>Что лежит в файле бэкапа</h2>
+        <p class="sec-lead" data-reveal>Четыре коллекции в одном JSON. Откройте вкладку, чтобы увидеть фрагмент настоящего формата.</p>
+
+        <div class="inside-grid" data-reveal>
+          <div class="vtabs" role="tablist" aria-orientation="vertical" aria-label="Коллекции файла бэкапа">
+            <button class="vtab" type="button" role="tab" id="vt-0" aria-selected="true" aria-controls="vpanel-0" tabindex="0">
+              <span class="vt-ru">Маркетплейсы</span>
+              <code class="vt-key">marketplaces</code>
+              <small class="vt-desc">Откуда ставятся плагины</small>
+            </button>
+            <button class="vtab" type="button" role="tab" id="vt-1" aria-selected="false" aria-controls="vpanel-1" tabindex="-1">
+              <span class="vt-ru">Плагины</span>
+              <code class="vt-key">plugins</code>
+              <small class="vt-desc">Что установлено и включено</small>
+            </button>
+            <button class="vtab" type="button" role="tab" id="vt-2" aria-selected="false" aria-controls="vpanel-2" tabindex="-1">
+              <span class="vt-ru">Скиллы</span>
+              <code class="vt-key">skills</code>
+              <small class="vt-desc">Личные скиллы вместе с файлами</small>
+            </button>
+            <button class="vtab" type="button" role="tab" id="vt-3" aria-selected="false" aria-controls="vpanel-3" tabindex="-1">
+              <span class="vt-ru">MCP-серверы</span>
+              <code class="vt-key">mcpServers</code>
+              <small class="vt-desc">User-scope серверы из ~/.claude.json</small>
+            </button>
+          </div>
+
+          <div class="vpanels">
+            <div class="vpanel" role="tabpanel" id="vpanel-0" aria-labelledby="vt-0">
+              <div class="code-card">
+                <div class="code-head">
+                  <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="code-file">claude-backup-2026-12-17.json</span>
+                  <span class="code-key">marketplaces</span>
+                </div>
+                <pre><code><span class="jk">"marketplaces"</span><span class="jp">: [</span>
+  <span class="jp">{</span>
+    <span class="jk">"name"</span><span class="jp">:</span> <span class="js">"addy-agent-skills"</span><span class="jp">,</span>
+    <span class="jk">"source"</span><span class="jp">:</span> <span class="jp">{</span> <span class="jk">"source"</span><span class="jp">:</span> <span class="js">"github"</span><span class="jp">,</span> <span class="jk">"repo"</span><span class="jp">:</span> <span class="js">"addyosmani/agent-skills"</span> <span class="jp">}</span>
+  <span class="jp">}</span>
+<span class="jp">]</span></code></pre>
+              </div>
+              <p class="vnote">Встроенный <code>anthropic-plugin-directory</code> в бэкап не попадает: он уже есть в Claude Code и пропускается при восстановлении.</p>
+            </div>
+
+            <div class="vpanel" role="tabpanel" id="vpanel-1" aria-labelledby="vt-1" hidden>
+              <div class="code-card">
+                <div class="code-head">
+                  <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="code-file">claude-backup-2026-12-17.json</span>
+                  <span class="code-key">plugins</span>
+                </div>
+                <pre><code><span class="jk">"plugins"</span><span class="jp">: [</span>
+  <span class="jp">{</span>
+    <span class="jk">"id"</span><span class="jp">:</span> <span class="js">"superpowers@anthropic-plugin-directory"</span><span class="jp">,</span>
+    <span class="jk">"name"</span><span class="jp">:</span> <span class="js">"superpowers"</span><span class="jp">,</span>
+    <span class="jk">"marketplace"</span><span class="jp">:</span> <span class="js">"anthropic-plugin-directory"</span><span class="jp">,</span>
+    <span class="jk">"version"</span><span class="jp">:</span> <span class="js">"7.1.0"</span><span class="jp">,</span>
+    <span class="jk">"scope"</span><span class="jp">:</span> <span class="js">"user"</span><span class="jp">,</span>
+    <span class="jk">"enabled"</span><span class="jp">:</span> <span class="jn">true</span>
+  <span class="jp">}</span>
+<span class="jp">]</span></code></pre>
+              </div>
+              <p class="vnote">Сохраняется флаг «включён» с учётом user- и project-scope настроек. Проектные плагины на новом компьютере ставятся в user-scope.</p>
+            </div>
+
+            <div class="vpanel" role="tabpanel" id="vpanel-2" aria-labelledby="vt-2" hidden>
+              <div class="code-card">
+                <div class="code-head">
+                  <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="code-file">claude-backup-2026-12-17.json</span>
+                  <span class="code-key">skills</span>
+                </div>
+                <pre><code><span class="jk">"skills"</span><span class="jp">: [</span>
+  <span class="jp">{</span>
+    <span class="jk">"name"</span><span class="jp">:</span> <span class="js">"docx"</span><span class="jp">,</span>
+    <span class="jk">"files"</span><span class="jp">: [</span>
+      <span class="jp">{</span> <span class="jk">"path"</span><span class="jp">:</span> <span class="js">"SKILL.md"</span><span class="jp">,</span> <span class="jk">"encoding"</span><span class="jp">:</span> <span class="js">"base64"</span><span class="jp">,</span> <span class="jk">"data"</span><span class="jp">:</span> <span class="js">"IyBEb2N4..."</span> <span class="jp">}</span>
+    <span class="jp">]</span>
+  <span class="jp">}</span>
+<span class="jp">]</span></code></pre>
+              </div>
+              <p class="vnote">Каждый файл скилла сохраняется целиком в base64. Имена проверяются на path traversal, зарезервированные имена Windows и хвостовые точки с пробелами.</p>
+            </div>
+
+            <div class="vpanel" role="tabpanel" id="vpanel-3" aria-labelledby="vt-3" hidden>
+              <div class="code-card">
+                <div class="code-head">
+                  <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="code-file">claude-backup-2026-12-17.json</span>
+                  <span class="code-key">mcpServers</span>
+                </div>
+                <pre><code><span class="jk">"mcpServers"</span><span class="jp">: {</span>
+  <span class="jk">"context7"</span><span class="jp">: {</span>
+    <span class="jk">"type"</span><span class="jp">:</span> <span class="js">"http"</span><span class="jp">,</span>
+    <span class="jk">"url"</span><span class="jp">:</span> <span class="js">"https://mcp.context7.com/mcp"</span>
+  <span class="jp">}</span>
+<span class="jp">}</span></code></pre>
+              </div>
+              <p class="vnote">Сохраняются только user-scope серверы. При восстановлении определение уходит в <code>claude mcp add-json</code> через stdin, а в журнале маскируется.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="inside-foot" data-reveal>
+          <span>Лимиты: до 50 МБ распакованных скиллов и до 96 МБ на файл бэкапа — проверяются до чтения.</span>
+          <a href="https://github.com/DaHoH666/claude-backup#формат-файла-бэкапа" rel="noopener">Полный формат в README</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESTORE -->
+    <section class="sec" id="restore">
+      <div class="wrap">
+        <h2 data-reveal>Шесть шагов восстановления</h2>
+        <p class="sec-lead" data-reveal>Файл проверяется и валидируется до любых действий, а затем шаги выполняются штатными командами <code>claude</code> CLI. Ошибка на одном шаге не останавливает остальные — она попадёт в итоговый отчёт.</p>
+
+        <div class="restore-card" id="restore-card" data-reveal>
+          <div class="rsteps" data-rsteps>
+            <button class="rstep is-on" type="button" data-step="0" aria-controls="rdetail-0" aria-current="step">
+              <span class="rstep-n" aria-hidden="true">1</span>
+              <span class="rstep-t">Маркетплейсы</span>
+            </button>
+            <button class="rstep" type="button" data-step="1" aria-controls="rdetail-1">
+              <span class="rstep-n" aria-hidden="true">2</span>
+              <span class="rstep-t">Плагины</span>
+            </button>
+            <button class="rstep" type="button" data-step="2" aria-controls="rdetail-2">
+              <span class="rstep-n" aria-hidden="true">3</span>
+              <span class="rstep-t">Скиллы</span>
+            </button>
+            <button class="rstep" type="button" data-step="3" aria-controls="rdetail-3">
+              <span class="rstep-n" aria-hidden="true">4</span>
+              <span class="rstep-t">MCP-серверы</span>
+            </button>
+            <button class="rstep" type="button" data-step="4" aria-controls="rdetail-4">
+              <span class="rstep-n" aria-hidden="true">5</span>
+              <span class="rstep-t">Состояние плагинов</span>
+            </button>
+            <button class="rstep" type="button" data-step="5" aria-controls="rdetail-5">
+              <span class="rstep-n" aria-hidden="true">6</span>
+              <span class="rstep-t">Проверка</span>
+            </button>
+          </div>
+
+          <div class="rpanel" aria-live="off">
+            <div class="rdetails">
+              <div class="rdetail" id="rdetail-0" role="group" aria-label="Шаг 1: Маркетплейсы">
+                <span class="rd-count">Шаг 1 из 6</span>
+                <h3>Маркетплейсы</h3>
+                <p>Подключаются источники плагинов из файла: GitHub-репозитории и каталоги. Встроенный <code>anthropic-plugin-directory</code> пропускается.</p>
+                <code class="rd-meta">claude plugin marketplace add &lt;источник&gt;</code>
+              </div>
+              <div class="rdetail" id="rdetail-1" role="group" aria-label="Шаг 2: Плагины" hidden>
+                <span class="rd-count">Шаг 2 из 6</span>
+                <h3>Плагины</h3>
+                <p>Каждый плагин ставится из своего маркетплейса. Проектные плагины из бэкапа восстанавливаются в user-scope.</p>
+                <code class="rd-meta">claude plugin install &lt;id&gt;</code>
+              </div>
+              <div class="rdetail" id="rdetail-2" role="group" aria-label="Шаг 3: Скиллы" hidden>
+                <span class="rd-count">Шаг 3 из 6</span>
+                <h3>Скиллы</h3>
+                <p>Файлы из base64 записываются в <code>~/.claude/skills/&lt;name&gt;/</code>. Уже существующий скилл пропускается, пока не включена галочка «Перезаписывать существующие скиллы».</p>
+                <code class="rd-meta">~/.claude/skills/&lt;name&gt;/</code>
+              </div>
+              <div class="rdetail" id="rdetail-3" role="group" aria-label="Шаг 4: MCP-серверы" hidden>
+                <span class="rd-count">Шаг 4 из 6</span>
+                <h3>MCP-серверы</h3>
+                <p>User-scope серверы добавляются через <code>claude mcp add-json</code>, определение передаётся через stdin. Чужой сервер с тем же именем и другим определением не перезаписывается — фиксируется конфликт.</p>
+                <code class="rd-meta">claude mcp add-json &lt;имя&gt; - --scope user</code>
+              </div>
+              <div class="rdetail" id="rdetail-4" role="group" aria-label="Шаг 5: Состояние плагинов" hidden>
+                <span class="rd-count">Шаг 5 из 6</span>
+                <h3>Состояние плагинов</h3>
+                <p>Плагинам возвращается флаг «включён» или «выключен», который был на исходном компьютере. Совпадающее состояние пропускается.</p>
+                <code class="rd-meta">claude plugin enable | disable &lt;id&gt;</code>
+              </div>
+              <div class="rdetail" id="rdetail-5" role="group" aria-label="Шаг 6: Проверка" hidden>
+                <span class="rd-count">Шаг 6 из 6</span>
+                <h3>Проверка</h3>
+                <p>Установленное сверяется со списком плагинов, в отчёт попадает итог по каждому шагу: восстановлено, пропущено, ошибок.</p>
+                <code class="rd-meta">claude plugin list --json</code>
+              </div>
+            </div>
+            <button class="rpause" id="r-pause" type="button" aria-pressed="false">
+              <svg class="ic-pause" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>
+              <svg class="ic-play" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M8 5.2v13.6L19 12z"/></svg>
+              <span>Пауза</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECURITY -->
+    <section class="sec" id="security">
+      <div class="wrap">
+        <h2 data-reveal>Безопасность по умолчанию</h2>
+        <p class="sec-lead" data-reveal>Приложение работает с вашим окружением Claude Code, поэтому проверяет всё, что приходит из файла, и не запускает ничего через оболочку.</p>
+
+        <div class="sec-card" data-reveal>
+          <ul class="sec-rows">
+            <li>
+              <span class="sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 3 5 6v5c0 4.4 2.9 8.2 7 10 4.1-1.8 7-5.6 7-10V6z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m9 12 2.2 2.2 4-3.8"/></svg></span>
+              <div><b>Рендерер изолирован</b><span><code>contextIsolation: true</code>, <code>nodeIntegration: false</code>, <code>sandbox: true</code>, строгий CSP, запрет навигации, новых окон и <code>webview</code>.</span></div>
+            </li>
+            <li>
+              <span class="sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><rect x="5" y="10.5" width="14" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+              <div><b>Каждый IPC-вызов проверяет отправителя</b><span>Принимаются только вызовы из главного фрейма окна приложения с точным URL <code>index.html</code>.</span></div>
+            </li>
+            <li>
+              <span class="sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 5.5h16l-6.2 7.4v5.1l-3.6 1.8v-6.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+              <div><b>Валидация до любых действий</b><span>Формат, имена, path traversal, зарезервированные имена Windows, хвостовые точки и пробелы, лимиты размеров — до первого изменения на диске.</span></div>
+            </li>
+            <li>
+              <span class="sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m7.5 9.5 3.2 2.6-3.2 2.6M12.6 15h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <div><b>Claude CLI без оболочки</b><span>Только <code>spawn</code> с массивом аргументов (<code>shell: false</code>). MCP-определение передаётся через stdin и маскируется в журнале.</span></div>
+            </li>
+            <li>
+              <span class="sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="m8.5 8-4 4 4 4M15.5 8l4 4-4 4M13.6 5.5l-3.2 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <div><b>Никакого innerHTML</b><span>Рендерер собирает DOM только безопасными API. <code>settings.json</code> и <code>~/.claude.json</code> напрямую не редактируются.</span></div>
+            </li>
+            <li>
+              <span class="sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="m12 3.8 8.5 4.4L12 12.6 3.5 8.2zM4.5 12.4 12 16.3l7.5-3.9M4.5 16.2 12 20.1l7.5-3.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <div><b>Существующие данные важнее</b><span>Установленный скилл пропускается без явной перезаписи, а чужой MCP-сервер с тем же именем фиксируется как конфликт.</span></div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="sec-callout" data-reveal>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M12 4 2.8 19.5h18.4z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 10v4.6M12 17.2v.2"/></svg>
+          <div>
+            <b>Файл бэкапа — секрет.</b>
+            <span>MCP-серверы сохраняются как есть, включая токены и заголовки авторизации, а скиллы — вместе с содержимым. Не публикуйте файл и храните его как пароль.</span>
+          </div>
+        </div>
+
+        <p class="sec-more" data-reveal>Модель угроз и результаты аудита — в <a href="https://github.com/DaHoH666/claude-backup/blob/main/SECURITY.md" rel="noopener">SECURITY.md</a>. Об уязвимостях сообщайте приватно через GitHub Security Advisories.</p>
+      </div>
+    </section>
+
+    <!-- SCREENSHOTS -->
+    <section class="sec" id="shots">
+      <div class="wrap">
+        <h2 data-reveal>Экраны приложения</h2>
+        <p class="sec-lead" data-reveal>Три состояния одного сценария: что сохраняем, что проверяем перед восстановлением и что попадает в отчёт.</p>
+
+        <div class="gal" data-gallery data-reveal>
+          <figure class="gal-view">
+            <div class="gal-frame">
+              <img class="gal-slide is-on" src="screenshots/cb-01-backup.png" width="1440" height="900" alt="Экран «Бэкап»: список скиллов, плагинов и MCP-серверов и кнопка «Сохранить бэкап…»">
+              <img class="gal-slide" src="screenshots/cb-02-restore-preview.png" width="1440" height="900" alt="" loading="lazy" aria-hidden="true">
+              <img class="gal-slide" src="screenshots/cb-03-restore-log.png" width="1440" height="900" alt="" loading="lazy" aria-hidden="true">
+            </div>
+            <figcaption class="gal-cap" data-cap>
+              <b data-cap-title>Бэкап</b>
+              <span data-cap-text>Приложение само находит скиллы, плагины, маркетплейсы и MCP-серверы. Отметьте нужное и сохраните файл.</span>
+            </figcaption>
+          </figure>
+
+          <div class="gal-side">
+            <div class="gal-thumbs" role="tablist" aria-orientation="vertical" aria-label="Скриншоты приложения">
+              <button class="gal-thumb is-active" type="button" role="tab" id="gthumb-0" aria-selected="true" aria-controls="gslide-0" tabindex="0"
+                data-title="Бэкап"
+                data-text="Приложение само находит скиллы, плагины, маркетплейсы и MCP-серверы. Отметьте нужное и сохраните файл."
+                data-alt="Экран «Бэкап»: список скиллов, плагинов и MCP-серверов и кнопка «Сохранить бэкап…»">
+                <span class="gt-thumb"><img src="screenshots/cb-01-backup.png" width="1440" height="900" alt="" loading="lazy"></span>
+                <span class="gt-body"><b>Бэкап</b><small>Скиллы, плагины, MCP-серверы и путь к файлу</small></span>
+                <span class="gt-bar" aria-hidden="true"></span>
+              </button>
+              <button class="gal-thumb" type="button" role="tab" id="gthumb-1" aria-selected="false" aria-controls="gslide-1" tabindex="-1"
+                data-title="Перед восстановлением"
+                data-text="Файл проверяется до первого действия: формат, дата, источник и сводка. Перезапись существующих скиллов выключена по умолчанию."
+                data-alt="Экран «Перед восстановлением»: сводка файла бэкапа и кнопка «Восстановить»">
+                <span class="gt-thumb"><img src="screenshots/cb-02-restore-preview.png" width="1440" height="900" alt="" loading="lazy"></span>
+                <span class="gt-body"><b>Перед восстановлением</b><small>Проверка файла, сводка и флаги</small></span>
+                <span class="gt-bar" aria-hidden="true"></span>
+              </button>
+              <button class="gal-thumb" type="button" role="tab" id="gthumb-2" aria-selected="false" aria-controls="gslide-2" tabindex="-1"
+                data-title="Журнал и отчёт"
+                data-text="Команды Claude CLI и итог по каждому шагу. Определения MCP-серверов в журнале замаскированы."
+                data-alt="Экран «Журнал и отчёт»: построчный лог команд и итоговая сводка восстановления">
+                <span class="gt-thumb"><img src="screenshots/cb-03-restore-log.png" width="1440" height="900" alt="" loading="lazy"></span>
+                <span class="gt-body"><b>Журнал и отчёт</b><small>Команды CLI и результат по шагам</small></span>
+                <span class="gt-bar" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="gal-ctrl">
+              <button class="gpause" id="g-pause" type="button" aria-pressed="false">
+                <svg class="ic-pause" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>
+                <svg class="ic-play" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M8 5.2v13.6L19 12z"/></svg>
+                <span>Пауза</span>
+              </button>
+              <span class="gal-timer">6 секунд на экран</span>
+            </div>
+          </div>
+        </div>
+        <p class="gal-note" data-reveal>На скриншотах — демонстрационные данные. Реальные имена, пути и ключи не показаны.</p>
+      </div>
+    </section>
+
+    <!-- DOWNLOAD -->
+    <section class="sec" id="download">
+      <div class="wrap">
+        <div class="dl-card" data-reveal>
+          <div class="dl-head">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>
+            <span>Claude-Backup-1.0.0-win-x64.exe</span>
+            <span class="dl-size">106 МБ</span>
+          </div>
+          <div class="dl-body">
+            <div class="dl-main">
+              <img class="dl-logo" src="assets/logo-512.png" width="84" height="84" alt="">
+              <h2>Claude Backup 1.0.0</h2>
+              <div class="dl-tags">
+                <span class="tag">Windows 10/11 x64</span>
+                <span class="tag">portable EXE</span>
+                <span class="tag">MIT</span>
+              </div>
+              <p>Один портативный файл: распаковывается во временную папку при запуске. Права администратора и установка не нужны.</p>
+              <div class="cta-row">
+                <a class="btn btn-primary btn-lg" href="https://github.com/DaHoH666/claude-backup/releases/download/v1.0.0/Claude-Backup-1.0.0-win-x64.exe" download>
+                  <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>
+                  <span>Скачать Claude-Backup-1.0.0-win-x64.exe</span>
+                </a>
+                <a class="btn btn-ghost btn-lg" href="https://github.com/DaHoH666/claude-backup/releases" rel="noopener">Релизы на GitHub</a>
+              </div>
+            </div>
+            <div class="dl-side">
+              <div class="sha-head">
+                <span>SHA-256</span>
+                <button type="button" class="copy-btn" id="copy-sha" data-copy="8FF5E901C97546D839EFAAB7ECF76C47A2E5A7F99A177F1213FF22C6350FE3F5">Скопировать</button>
+              </div>
+              <code class="sha-code">8FF5E901C97546D839EFAAB7ECF76C47A2E5A7F99A177F1213FF22C6350FE3F5</code>
+              <p class="sha-hint">Сверьте хеш после скачивания:</p>
+              <pre class="sha-cmd"><code>Get-FileHash .\Claude-Backup-1.0.0-win-x64.exe -Algorithm SHA256</code></pre>
+              <p class="dl-warn">Сборка не подписана сертификатом кода, поэтому SmartScreen может предупредить о неизвестном издателе. Сначала сверьте SHA-256.</p>
+            </div>
+          </div>
+        </div>
+
+        <a class="cross-card" href="https://dahoh666.github.io/tokenrouter-studio/" data-reveal>
+          <img src="assets/logo-tr.svg" width="52" height="52" alt="" loading="lazy">
+          <span class="cross-text">
+            <small>Другой инструмент для Claude Code</small>
+            <b>TokenRouter Studio</b>
+            <span>Проверяет ключ TokenRouter, показывает каталог моделей и собирает профиль Claude Code с локальным LiteLLM-прокси.</span>
+          </span>
+          <span class="cross-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m0 0-5.5-5.5M19 12l-5.5 5.5"/></svg>
+          </span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-grid">
+      <div class="foot-brand">
+        <img src="assets/logo.svg" width="30" height="30" alt="">
+        <div>
+          <b>Claude Backup</b>
+          <span>MIT © 2026 DaHoH666</span>
+        </div>
+      </div>
+      <nav class="foot-links" aria-label="Ссылки репозитория">
+        <a href="https://github.com/DaHoH666/claude-backup" rel="noopener">GitHub</a>
+        <a href="https://github.com/DaHoH666/claude-backup/releases" rel="noopener">Релизы</a>
+        <a href="https://github.com/DaHoH666/claude-backup/issues" rel="noopener">Issues</a>
+        <a href="https://github.com/DaHoH666/claude-backup/blob/main/SECURITY.md" rel="noopener">Безопасность</a>
+        <a href="https://github.com/DaHoH666/claude-backup/blob/main/CHANGELOG.md" rel="noopener">Changelog</a>
+        <a href="https://github.com/DaHoH666/claude-backup/blob/main/LICENSE" rel="noopener">Лицензия</a>
+      </nav>
+    </div>
+    <div class="wrap foot-legal">
+      <p>Проект не связан с Anthropic. Claude и Claude Code — продукты Anthropic.</p>
+    </div>
+  </footer>
+</body>
+</html>

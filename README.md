@@ -1,17 +1,61 @@
 <p align="center">
-  <img src="assets/logo-512.png" width="128" height="128" alt="Логотип Claude Backup">
+  <img src="assets/logo-animated.svg" width="132" height="132" alt="Логотип Claude Backup">
 </p>
 
-# Claude Backup
+<h1 align="center">Claude Backup</h1>
+
+<p align="center">Скиллы, плагины, маркетплейсы и MCP-серверы Claude Code — в одном переносимом JSON-файле.</p>
+
+<p align="center">
+  <a href="https://github.com/DaHoH666/claude-backup/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/DaHoH666/claude-backup/ci.yml?branch=main&style=flat-square&label=CI&logo=githubactions&logoColor=white" alt="CI"></a>
+  <a href="https://github.com/DaHoH666/claude-backup/actions/workflows/codeql.yml"><img src="https://img.shields.io/github/actions/workflow/status/DaHoH666/claude-backup/codeql.yml?branch=main&style=flat-square&label=CodeQL&logo=github&logoColor=white" alt="CodeQL"></a>
+  <a href="https://github.com/DaHoH666/claude-backup/releases/latest"><img src="https://img.shields.io/github/v/release/DaHoH666/claude-backup?style=flat-square&label=release&color=6d8bff" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/DaHoH666/claude-backup?style=flat-square&label=license&color=4ade9c" alt="Лицензия MIT"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D6?style=flat-square&logo=windows11&logoColor=white" alt="Windows 10/11 x64">
+  <img src="https://img.shields.io/badge/node-22%20%7C%2024-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 22 | 24">
+</p>
+
+<p align="center">
+  <a href="https://dahoh666.github.io/claude-backup/"><img src="https://img.shields.io/badge/%D1%81%D0%B0%D0%B9%D1%82-%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82%D0%B0-6d8bff?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Сайт проекта"></a>
+  <a href="https://github.com/DaHoH666/claude-backup/releases/download/v1.0.0/Claude-Backup-1.0.0-win-x64.exe"><img src="https://img.shields.io/badge/%D1%81%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-EXE%20%D0%B4%D0%BB%D1%8F%20Windows-6d8bff?style=for-the-badge&logo=windows11&logoColor=white" alt="Скачать EXE для Windows"></a>
+</p>
+
+<p align="center">
+  <a href="https://dahoh666.github.io/claude-backup/">
+    <img src="docs/screenshots/cb-01-backup.png" width="880" alt="Claude Backup: экран бэкапа со списками скиллов, плагинов и MCP-серверов и кнопкой «Сохранить бэкап…»">
+  </a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/flow-cb.svg" width="960" alt="Как работает Claude Backup: этот компьютер, один JSON-файл, проверка файла, новый компьютер">
+</p>
 
 Десктопное приложение для Windows, которое сохраняет установленные скиллы, плагины, маркетплейсы и MCP-серверы Claude Code в один переносимый JSON-файл и восстанавливает их на другом компьютере штатными командами Claude Code CLI.
 
 - **Платформа:** Windows 10/11 x64 (основная); модули ядра не зависят от Electron и тестируются на Node.js
 - **Стек:** Electron 45, ванильный JavaScript без бандлера, встроенные модули Node.js, `node --test`
-- **Разработчик:** DaHoH666
 - **Лицензия:** [MIT](LICENSE)
+- **Сайт проекта:** [dahoh666.github.io/claude-backup](https://dahoh666.github.io/claude-backup/) — пошаговое восстановление, галерея экранов и загрузка
 
 > Проект не связан с Anthropic. Claude и Claude Code — продукты Anthropic.
+
+## Скачать
+
+| Платформа | Файл | Размер | SHA-256 |
+| --- | --- | --- | --- |
+| Windows 10/11 x64 | [`Claude-Backup-1.0.0-win-x64.exe`](https://github.com/DaHoH666/claude-backup/releases/download/v1.0.0/Claude-Backup-1.0.0-win-x64.exe) | ≈ 106 МБ | `8FF5E901C97546D839EFAAB7ECF76C47A2E5A7F99A177F1213FF22C6350FE3F5` |
+
+Проверить файл после скачивания:
+
+```powershell
+Get-FileHash .\Claude-Backup-1.0.0-win-x64.exe -Algorithm SHA256
+```
+
+## Скриншоты
+
+| Восстановление: проверка файла | Восстановление: журнал и отчёт |
+| --- | --- |
+| ![Экран восстановления с шагами, отмеченными пунктами и предупреждением о проверке файла](docs/screenshots/cb-02-restore-preview.png) | ![Журнал восстановления: пошаговый лог команд, маскированный MCP-сервер и итог «Восстановлено 3, пропущено 1, ошибок 0»](docs/screenshots/cb-03-restore-log.png) |
 
 ## Возможности
 
@@ -24,7 +68,7 @@
 - **Понятный отчёт.** Построчный лог команд (MCP-определения маскируются) и итог: восстановлено / пропущено / ошибок. Повторное восстановление идемпотентно.
 - **Безопасная работа с существующими данными.** Скилл, который уже есть на целевом ПК, пропускается; заменяется только по явной галочке «Перезаписывать существующие скиллы». Чужие MCP-серверы с тем же именем и другим определением не перезаписываются — фиксируется конфликт. `settings.json` и `~/.claude.json` напрямую не редактируются.
 - **Дизайн Liquid Glass.** Тёмная «стеклянная» тема с размытием, плавающими бликами и поддержкой системной настройки «Уменьшение движения».
-- **Собственный логотип и иконка.** Круговой значок восстановления вокруг точки-снимка; SVG-мастер и готовые PNG/ICO в репозитории.
+- **Собственный логотип и иконка.** Круговой значок восстановления вокруг точки-снимка; SVG-мастер и готовые PNG/ICO в репозитории, анимированная версия `assets/logo-animated.svg` — для сайта и README.
 
 ## Установка и запуск из исходников
 
@@ -74,6 +118,8 @@ npm test
 - `renderer.test.js` — статическая проверка отсутствия небезопасных DOM-паттернов в рендерере;
 - `security.test.js` — проверка допустимого URL `index.html` и доверенного отправителя IPC;
 - `branding.test.js` — наличие и валидность логотипа, PNG и ICO, иконка в окне и сборке.
+
+CI (`.github/workflows/ci.yml`) запускает тесты на Windows с Node 22 и 24; CodeQL (`.github/workflows/codeql.yml`) проверяет JavaScript/TypeScript расширенным набором правил; Dependabot (`.github/dependabot.yml`) раз в неделю проверяет обновления npm-зависимостей и GitHub Actions.
 
 ## Как пользоваться
 
@@ -128,8 +174,11 @@ npm test
 ## Структура проекта
 
 ```
-assets/            SVG-мастер логотипа и PNG 512 px
+assets/            SVG-мастер логотипа, анимированный логотип и PNG 512 px
 build/             иконки приложения (ICO/PNG) для интерфейса и electron-builder
+docs/              сайт проекта для GitHub Pages: index.html, styles.css, main.js, 404.html
+  assets/          логотипы, шрифты, OG-обложка и анимированная схема работы
+  screenshots/     скриншоты интерфейса для сайта и README
 scripts/           render-icons.js — растеризация логотипа в PNG/ICO
 src/main/          главный процесс Electron
   main.js          окно, IPC, диалоги, проверки доступа
@@ -142,7 +191,7 @@ src/main/          главный процесс Electron
   service.js       связывание модулей без Electron (удобно для тестов)
 src/renderer/      интерфейс: index.html, styles.css, app.js, assets/
 test/              модульные тесты (node --test)
-.github/           CI и шаблоны issue/PR
+.github/           CI, CodeQL, Dependabot и шаблоны issue/PR
 ```
 
 Модули `scanner.js`, `manifest.js`, `restorer.js`, `cli.js`, `service.js`, `security.js` не импортируют `electron` и тестируются обычным Node.js.
