@@ -1,0 +1,46 @@
+{
+  "name": "claude-backup",
+  "productName": "Claude Backup",
+  "version": "1.0.0",
+  "description": "Бэкап и восстановление скиллов и плагинов Claude Code",
+  "main": "src/main/main.js",
+  "author": "DaHoH666",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/",
+    "pack": "electron-builder --win --dir",
+    "dist": "electron-builder --win",
+    "icon": "electron scripts/render-icons.js"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.claudebackup.app",
+    "productName": "Claude Backup",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Claude-Backup-${version}-win-x64.${ext}",
+      "signExecutable": false
+    }
+  }
+}

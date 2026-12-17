@@ -1,0 +1,854 @@
+/* Claude Backup — оформление в стиле TokenRouter Studio + эффект Liquid Glass.
+   Палитра: один акцент (кобальт), нейтральные поверхности, 60/30/10.
+   Движение: 100/150/200/300 мс, ease-out, только transform/opacity. */
+
+:root {
+  --canvas: #0a0c11;
+  --surface-1: #11141c;
+  --surface-2: #171b26;
+  --input-bg: #0c0f15;
+  --border-1: rgba(255, 255, 255, 0.08);
+  --border-2: rgba(255, 255, 255, 0.16);
+  --text-1: #f3f5f9;
+  --text-2: #a4adc0;
+  --text-3: #7c8598;
+  --accent: #6d8bff;
+  --accent-strong: #86a0ff;
+  --accent-ink: #081026;
+  --accent-soft: rgba(109, 139, 255, 0.12);
+  --danger: #ff8a8a;
+  --danger-border: rgba(255, 138, 138, 0.32);
+  --danger-bg: rgba(255, 138, 138, 0.08);
+  --ok: #4ade9c;
+  --warn: #f2c14e;
+  --focus: #9db2ff;
+
+  --glass-edge: rgba(255, 255, 255, 0.13);
+  --glass-highlight: rgba(255, 255, 255, 0.22);
+  --glass-fill: rgba(17, 20, 28, 0.56);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  --motion-100: 100ms;
+  --motion-150: 150ms;
+  --motion-200: 200ms;
+  --motion-300: 300ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Inter", sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Inter", sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  background: var(--canvas);
+  color: var(--text-1);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Liquid Glass: медленно плывущие цветные блики под стеклянными слоями. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -25%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(32% 36% at 16% 20%, rgba(109, 139, 255, 0.3), transparent 70%),
+    radial-gradient(28% 32% at 82% 10%, rgba(134, 160, 255, 0.2), transparent 70%),
+    radial-gradient(34% 38% at 74% 84%, rgba(150, 110, 255, 0.22), transparent 72%),
+    radial-gradient(26% 30% at 24% 86%, rgba(74, 222, 156, 0.12), transparent 70%);
+  animation: liquid-drift 26s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes liquid-drift {
+  0% {
+    transform: translate3d(-2%, -1%, 0) scale(1) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(2%, 2%, 0) scale(1.06) rotate(2deg);
+  }
+  100% {
+    transform: translate3d(-1%, 3%, 0) scale(1.02) rotate(-2deg);
+  }
+}
+
+::selection {
+  background: rgba(109, 139, 255, 0.35);
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Каркас ---------- */
+
+.app {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  height: 100vh;
+}
+
+.rail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-4) var(--space-6);
+  background:
+    radial-gradient(120% 90% at var(--mx, 20%) var(--my, 0%), rgba(255, 255, 255, 0.1), transparent 52%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02) 38%, rgba(255, 255, 255, 0.04)),
+    rgba(17, 20, 28, 0.62);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border-right: 1px solid var(--glass-edge);
+  box-shadow:
+    inset -1px 0 0 rgba(255, 255, 255, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    12px 0 40px -24px rgba(0, 0, 0, 0.7);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-2);
+}
+
+.brand-mark {
+  display: block;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(4, 7, 16, 0.45);
+  flex: none;
+}
+
+.brand-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.brand-name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-1);
+}
+
+.brand-sub {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text-3);
+}
+
+.tabs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-3);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform var(--motion-100) var(--ease-out),
+    opacity var(--motion-150) var(--ease-out),
+    background-color var(--motion-150) var(--ease-out),
+    border-color var(--motion-150) var(--ease-out),
+    color var(--motion-150) var(--ease-out);
+}
+
+.tab:hover {
+  color: var(--text-1);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.tab:active {
+  transform: translateY(1px);
+}
+
+.tab-dot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--border-2);
+  color: var(--text-3);
+  flex: none;
+  transition:
+    background-color var(--motion-150) var(--ease-out),
+    border-color var(--motion-150) var(--ease-out),
+    color var(--motion-150) var(--ease-out);
+}
+
+.tab.active {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02)),
+    var(--accent-soft);
+  border-color: rgba(109, 139, 255, 0.28);
+  color: var(--text-1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.tab.active .tab-dot {
+  border-color: var(--accent);
+  background: var(--canvas);
+  color: var(--accent);
+}
+
+.rail-footer {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--space-2);
+}
+
+.rail-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--glass-edge);
+  border-radius: 10px;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)),
+    rgba(10, 12, 17, 0.45);
+  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-3);
+  flex: none;
+  transition: background-color var(--motion-200) var(--ease-out);
+}
+
+.rail-status:has(.cli-status.ok) .status-dot {
+  background: var(--ok);
+  box-shadow: 0 0 10px rgba(74, 222, 156, 0.6);
+}
+
+.rail-status:has(.cli-status.warn) .status-dot {
+  background: var(--warn);
+  box-shadow: 0 0 10px rgba(242, 193, 78, 0.55);
+}
+
+.rail-status:has(.cli-status.bad) .status-dot {
+  background: var(--danger);
+  box-shadow: 0 0 10px rgba(255, 138, 138, 0.5);
+}
+
+.cli-status {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.cli-status.ok {
+  color: var(--ok);
+}
+
+.cli-status.warn {
+  color: var(--warn);
+}
+
+.cli-status.bad {
+  color: var(--danger);
+}
+
+.rail-note {
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-1);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+
+/* ---------- Сцена ---------- */
+
+.stage {
+  position: relative;
+  overflow-y: auto;
+  padding: var(--space-12);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+.stage-glow {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 420px;
+  pointer-events: none;
+  background: radial-gradient(720px 360px at 78% -8%, rgba(109, 139, 255, 0.14), transparent 68%);
+}
+
+.tab-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 760px;
+  margin: 0 auto;
+  padding-bottom: var(--space-8);
+  animation: screen-in var(--motion-200) var(--ease-out) both;
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.screen-head {
+  margin-bottom: var(--space-2);
+}
+
+.eyebrow {
+  margin: 0 0 var(--space-2);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+h1 {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--text-1);
+}
+
+.lead {
+  margin: 0;
+  max-width: 62ch;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+
+/* ---------- Liquid Glass поверхности ---------- */
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.group,
+.summary,
+.result,
+.log {
+  position: relative;
+  border: 1px solid var(--glass-edge);
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 140% at var(--mx, 18%) var(--my, 0%), rgba(255, 255, 255, 0.13), transparent 46%),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.025) 42%, rgba(255, 255, 255, 0.05)),
+    var(--glass-fill);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.03),
+    0 18px 40px -22px rgba(0, 0, 0, 0.75);
+}
+
+.group {
+  padding: var(--space-4) 20px;
+  animation: rise-in var(--motion-200) var(--ease-out) both;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.group-title {
+  margin: 0 0 var(--space-2);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 -10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  transition: background-color var(--motion-150) var(--ease-out);
+}
+
+label.item {
+  cursor: pointer;
+}
+
+.item:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.item input[type="checkbox"],
+.checkbox input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.check-box {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--border-2);
+  border-radius: 5px;
+  background: rgba(10, 12, 17, 0.6);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.35);
+  color: transparent;
+  flex: none;
+  transition:
+    transform var(--motion-150) var(--ease-out),
+    opacity var(--motion-150) var(--ease-out),
+    background-color var(--motion-150) var(--ease-out),
+    border-color var(--motion-150) var(--ease-out);
+}
+
+.item input:checked + .check-box,
+.checkbox input:checked + .check-box {
+  background: linear-gradient(180deg, var(--accent-strong), var(--accent));
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 2px 10px -2px rgba(109, 139, 255, 0.7);
+}
+
+.item input:focus-visible + .check-box,
+.checkbox input:focus-visible + .check-box {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.item:active .check-box,
+.checkbox:active .check-box {
+  transform: scale(0.92);
+}
+
+.item-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 450;
+  line-height: 1.45;
+  color: var(--text-1);
+  overflow-wrap: anywhere;
+}
+
+.item-note {
+  margin-top: var(--space-1);
+  padding: var(--space-3) 0 2px;
+  border-top: 1px solid var(--border-1);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.65;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-2);
+  white-space: nowrap;
+  flex: none;
+}
+
+.badge-user {
+  background: rgba(109, 139, 255, 0.14);
+  border-color: rgba(109, 139, 255, 0.32);
+  color: var(--focus);
+}
+
+.badge-project {
+  background: rgba(242, 193, 78, 0.12);
+  border-color: rgba(242, 193, 78, 0.32);
+  color: var(--warn);
+}
+
+.badge-on {
+  background: rgba(74, 222, 156, 0.12);
+  border-color: rgba(74, 222, 156, 0.32);
+  color: var(--ok);
+}
+
+.badge-off {
+  background: rgba(255, 138, 138, 0.1);
+  border-color: rgba(255, 138, 138, 0.32);
+  color: var(--danger);
+}
+
+/* ---------- Кнопки ---------- */
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.footer-actions {
+  margin-top: var(--space-1);
+}
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 42px;
+  padding: 0 22px;
+  border: 1px solid var(--border-2);
+  border-radius: 10px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02)),
+    rgba(17, 20, 28, 0.5);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 10px 24px -16px rgba(0, 0, 0, 0.7);
+  color: var(--text-1);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    transform var(--motion-100) var(--ease-out),
+    opacity var(--motion-150) var(--ease-out),
+    background-color var(--motion-150) var(--ease-out),
+    border-color var(--motion-150) var(--ease-out),
+    color var(--motion-150) var(--ease-out);
+}
+
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.2) 45%, transparent 60%);
+  transform: translateX(-130%);
+  transition: transform var(--motion-300) var(--ease-out);
+}
+
+.btn:hover:not(:disabled)::after {
+  transform: translateX(130%);
+}
+
+.btn:hover:not(:disabled) {
+  border-color: rgba(109, 139, 255, 0.55);
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn.primary {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: linear-gradient(180deg, var(--accent-strong), var(--accent));
+  color: var(--accent-ink);
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(8, 16, 38, 0.25),
+    0 12px 28px -12px rgba(109, 139, 255, 0.8);
+}
+
+.btn.primary:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.34);
+  background: linear-gradient(180deg, #9db2ff, var(--accent-strong));
+}
+
+.btn:disabled,
+.btn.primary:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
+}
+
+/* ---------- Чекбокс перезаписи ---------- */
+
+.checkbox {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  align-self: flex-start;
+  padding: var(--space-1) 0;
+  color: var(--text-2);
+  font-size: 14px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.check-label {
+  line-height: 1.4;
+}
+
+/* ---------- Результат, сводка и журнал ---------- */
+
+.result {
+  padding: var(--space-3) var(--space-4);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-1);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.result:empty {
+  display: none;
+}
+
+.result.ok {
+  border-color: rgba(74, 222, 156, 0.32);
+  background:
+    radial-gradient(120% 140% at var(--mx, 18%) var(--my, 0%), rgba(255, 255, 255, 0.1), transparent 46%),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02) 45%),
+    rgba(74, 222, 156, 0.08);
+  color: var(--ok);
+}
+
+.result.error {
+  border-color: var(--danger-border);
+  background:
+    radial-gradient(120% 140% at var(--mx, 18%) var(--my, 0%), rgba(255, 255, 255, 0.08), transparent 46%),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015) 45%),
+    var(--danger-bg);
+  color: var(--danger);
+}
+
+.result.warn {
+  border-color: rgba(242, 193, 78, 0.32);
+  background:
+    radial-gradient(120% 140% at var(--mx, 18%) var(--my, 0%), rgba(255, 255, 255, 0.09), transparent 46%),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02) 45%),
+    rgba(242, 193, 78, 0.08);
+  color: #ffd56b;
+}
+
+.summary {
+  padding: var(--space-3) var(--space-4);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-1);
+}
+
+.summary.error {
+  border-color: var(--danger-border);
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015) 45%),
+    var(--danger-bg);
+  color: var(--danger);
+}
+
+.summary:empty {
+  display: none;
+}
+
+.log {
+  margin: 0;
+  min-height: 120px;
+  max-height: 260px;
+  overflow: auto;
+  padding: var(--space-3) var(--space-4);
+  background:
+    radial-gradient(120% 140% at var(--mx, 18%) var(--my, 0%), rgba(255, 255, 255, 0.07), transparent 46%),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015) 45%),
+    rgba(8, 10, 15, 0.62);
+  color: var(--text-1);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+.log:empty {
+  display: none;
+}
+
+/* ---------- Адаптивность ---------- */
+
+@media (max-width: 760px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .rail {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-right: none;
+    border-bottom: 1px solid var(--glass-edge);
+    overflow: visible;
+  }
+
+  .tabs {
+    flex-direction: row;
+    margin-left: auto;
+  }
+
+  .rail-footer {
+    display: none;
+  }
+
+  .stage {
+    padding: var(--space-6) var(--space-4) var(--space-8);
+  }
+
+  h1 {
+    font-size: 26px;
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  .tab-panel,
+  .group {
+    animation: none;
+  }
+
+  .btn::after {
+    display: none;
+  }
+
+  .btn,
+  .btn:hover,
+  .btn:active,
+  .tab,
+  .tab:hover,
+  .tab:active,
+  .tab-dot,
+  .item,
+  .check-box,
+  .item:active .check-box,
+  .checkbox:active .check-box {
+    transition: opacity var(--motion-100) ease;
+  }
+
+  .btn:hover:not(:disabled),
+  .btn:active:not(:disabled),
+  .tab:active,
+  .item:active .check-box,
+  .checkbox:active .check-box {
+    transform: none;
+  }
+}
+
+/* Last so it wins over component display rules with equal specificity. */
+.hidden {
+  display: none;
+}

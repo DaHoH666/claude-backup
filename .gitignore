@@ -1,0 +1,28 @@
+# Зависимости и сборка
+node_modules/
+dist/
+out/
+coverage/
+
+# Логи и окружение
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.env
+.env.*
+!.env.example
+
+# Локальные данные и резервные копии
+*.backup
+claude-backup-*.json
+credentials.bin
+.superpowers/
+
+# Редакторы и ОС
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+Desktop.ini

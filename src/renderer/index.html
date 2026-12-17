@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claude Backup</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="rail" aria-label="Навигация">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <img src="assets/logo.svg" alt="" width="36" height="36">
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Claude Backup</span>
+          <span class="brand-sub">Бэкап скиллов и плагинов</span>
+        </span>
+      </div>
+
+      <nav class="tabs" aria-label="Разделы">
+        <button class="tab active" data-tab="backup" type="button">
+          <span class="tab-dot" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 4v10"></path>
+              <path d="M8 10.5l4 4 4-4"></path>
+              <path d="M5 18.5h14"></path>
+            </svg>
+          </span>
+          <span class="tab-label">Бэкап</span>
+        </button>
+        <button class="tab" data-tab="restore" type="button">
+          <span class="tab-dot" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 12a8 8 0 0 1-14.3 4.3L4 14.5"></path>
+              <path d="M4 19v-4.5h4.5"></path>
+              <path d="M4 12a8 8 0 0 1 14.3-4.3L20 9.5"></path>
+              <path d="M20 5v4.5h-4.5"></path>
+            </svg>
+          </span>
+          <span class="tab-label">Восстановление</span>
+        </button>
+      </nav>
+
+      <div class="rail-footer">
+        <div class="rail-status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="cli-status" class="cli-status">Проверка Claude Code…</span>
+        </div>
+        <p class="rail-note">Бэкап сохраняет скиллы, плагины, маркетплейсы и MCP-серверы в один JSON-файл, а восстановление выполняет Claude Code.</p>
+      </div>
+    </aside>
+
+    <main class="stage">
+      <div class="stage-glow" aria-hidden="true"></div>
+
+      <section id="tab-backup" class="tab-panel">
+        <header class="screen-head">
+          <p class="eyebrow">Бэкап</p>
+          <h1>Сохраните окружение Claude Code</h1>
+          <p class="lead">Отметьте скиллы, плагины и MCP-серверы, которые попадут в файл бэкапа. На другом компьютере этот файл восстановит окружение через Claude Code.</p>
+        </header>
+        <div id="backup-groups" class="groups"></div>
+        <div class="actions footer-actions">
+          <button id="btn-save" class="btn primary" type="button" disabled>Сохранить бэкап…</button>
+        </div>
+        <div id="backup-result" class="result"></div>
+      </section>
+
+      <section id="tab-restore" class="tab-panel hidden">
+        <header class="screen-head">
+          <p class="eyebrow">Восстановление</p>
+          <h1>Восстановите окружение из файла</h1>
+          <p class="lead">Откройте файл бэкапа, проверьте состав и запустите восстановление. Существующие скиллы по умолчанию не перезаписываются.</p>
+        </header>
+        <div class="actions">
+          <button id="btn-open" class="btn" type="button">Открыть файл бэкапа…</button>
+        </div>
+        <div id="restore-summary" class="summary"></div>
+        <div id="restore-list" class="groups"></div>
+        <label class="checkbox" for="opt-overwrite">
+          <input type="checkbox" id="opt-overwrite">
+          <span class="check-box" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"></path></svg>
+          </span>
+          <span class="check-label">Перезаписывать существующие скиллы</span>
+        </label>
+        <div class="actions">
+          <button id="btn-restore" class="btn primary" type="button" disabled>Восстановить</button>
+        </div>
+        <pre id="restore-log" class="log"></pre>
+        <div id="restore-report" class="result"></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
