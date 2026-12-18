@@ -848,6 +848,213 @@ label.item {
   }
 }
 
+/* ---------- Версия 1.2.0: шифрование, план восстановления, диалоги ---------- */
+
+.rail-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: flex-start;
+}
+
+.rail-version {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.link-btn {
+  padding: 2px 0;
+  border: none;
+  background: none;
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(134, 160, 255, 0.4);
+  text-underline-offset: 2px;
+  transition: color var(--motion-150) var(--ease-out);
+}
+
+.link-btn:hover {
+  color: #b4c4ff;
+}
+
+.crypto-panel,
+.options-panel {
+  gap: var(--space-3);
+}
+
+.secret-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: 30px;
+}
+
+.text-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--border-2);
+  border-radius: 9px;
+  background: var(--input-bg);
+  color: var(--text-1);
+  font: inherit;
+  font-size: 14px;
+  transition: border-color var(--motion-150) var(--ease-out);
+}
+
+.text-input:focus {
+  border-color: var(--focus);
+}
+
+.text-input::placeholder {
+  color: var(--text-3);
+}
+
+.hint {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-3);
+}
+
+.group-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.group-count {
+  margin-right: auto;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+.mini-btn {
+  padding: 3px 10px;
+  border: 1px solid var(--border-1);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    color var(--motion-150) var(--ease-out),
+    border-color var(--motion-150) var(--ease-out);
+}
+
+.mini-btn:hover {
+  color: var(--text-1);
+  border-color: rgba(109, 139, 255, 0.5);
+}
+
+.badge.badge-muted {
+  border-color: var(--border-1);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-3);
+}
+
+.badge.badge-warn {
+  border-color: rgba(242, 193, 78, 0.35);
+  background: rgba(242, 193, 78, 0.12);
+  color: var(--warn);
+}
+
+.plan-item {
+  cursor: default;
+  flex-wrap: wrap;
+}
+
+.item-reason {
+  color: var(--text-3);
+}
+
+.inline-checkbox {
+  margin-left: auto;
+  padding: 0;
+  font-size: 12.5px;
+}
+
+.btn.danger {
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.btn.danger:hover:not(:disabled) {
+  border-color: rgba(255, 138, 138, 0.6);
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+  background: rgba(5, 7, 12, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.overlay-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(560px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: var(--space-6);
+  border: 1px solid var(--glass-edge);
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 140% at var(--mx, 18%) var(--my, 0%), rgba(255, 255, 255, 0.1), transparent 46%),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02) 45%),
+    rgba(17, 20, 28, 0.9);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 30px 80px -30px rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+}
+
+.drop-card {
+  align-items: center;
+  text-align: center;
+  border: 2px dashed rgba(109, 139, 255, 0.65);
+  pointer-events: none;
+}
+
+.drop-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.dialog-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.dialog-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.about-card .actions {
+  flex-wrap: wrap;
+}
+
 /* Last so it wins over component display rules with equal specificity. */
 .hidden {
   display: none;

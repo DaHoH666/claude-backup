@@ -51,6 +51,10 @@
           <span id="cli-status" class="cli-status">Проверка Claude Code…</span>
         </div>
         <p class="rail-note">Бэкап сохраняет скиллы, плагины, маркетплейсы и MCP-серверы в один JSON-файл, а восстановление выполняет Claude Code.</p>
+        <div class="rail-meta">
+          <span id="app-version" class="rail-version">Claude Backup</span>
+          <button id="btn-about" class="link-btn" type="button">О программе и диагностика</button>
+        </div>
       </div>
     </aside>
 
@@ -61,9 +65,23 @@
         <header class="screen-head">
           <p class="eyebrow">Бэкап</p>
           <h1>Сохраните окружение Claude Code</h1>
-          <p class="lead">Отметьте скиллы, плагины и MCP-серверы, которые попадут в файл бэкапа. На другом компьютере этот файл восстановит окружение через Claude Code.</p>
+          <p class="lead">Отметьте скиллы, плагины, MCP-серверы, а также агентов, команды, стили вывода и CLAUDE.md, которые попадут в файл бэкапа. На другом компьютере этот файл восстановит окружение через Claude Code.</p>
         </header>
         <div id="backup-groups" class="groups"></div>
+        <div class="group crypto-panel">
+          <label class="checkbox" for="opt-encrypt">
+            <input type="checkbox" id="opt-encrypt">
+            <span class="check-box" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"></path></svg>
+            </span>
+            <span class="check-label">Зашифровать бэкап паролем (AES-256-GCM + scrypt)</span>
+          </label>
+          <div id="encrypt-fields" class="secret-fields hidden">
+            <input id="encrypt-password" class="text-input" type="password" placeholder="Пароль (минимум 8 символов)" autocomplete="new-password" aria-label="Пароль шифрования">
+            <input id="encrypt-password2" class="text-input" type="password" placeholder="Повторите пароль" autocomplete="new-password" aria-label="Повтор пароля">
+            <p class="hint">Пароль нигде не сохраняется. Без него открыть зашифрованный бэкап невозможно.</p>
+          </div>
+        </div>
         <div class="actions footer-actions">
           <button id="btn-save" class="btn primary" type="button" disabled>Сохранить бэкап…</button>
         </div>
@@ -74,27 +92,88 @@
         <header class="screen-head">
           <p class="eyebrow">Восстановление</p>
           <h1>Восстановите окружение из файла</h1>
-          <p class="lead">Откройте файл бэкапа, проверьте состав и запустите восстановление. Существующие скиллы по умолчанию не перезаписываются.</p>
+          <p class="lead">Откройте файл бэкапа или перетащите его в окно. Приложение покажет план восстановления по каждому элементу: что будет установлено, что уже есть и где есть конфликт. Конфликты можно разрешить вручную.</p>
         </header>
         <div class="actions">
           <button id="btn-open" class="btn" type="button">Открыть файл бэкапа…</button>
         </div>
         <div id="restore-summary" class="summary"></div>
+        <div id="restore-integrity" class="result"></div>
         <div id="restore-list" class="groups"></div>
-        <label class="checkbox" for="opt-overwrite">
-          <input type="checkbox" id="opt-overwrite">
-          <span class="check-box" aria-hidden="true">
-            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"></path></svg>
-          </span>
-          <span class="check-label">Перезаписывать существующие скиллы</span>
-        </label>
+        <div id="restore-options" class="options-panel">
+          <label class="checkbox" for="opt-overwrite">
+            <input type="checkbox" id="opt-overwrite">
+            <span class="check-box" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"></path></svg>
+            </span>
+            <span class="check-label">Перезаписывать все существующие скиллы, агентов, команды, стили и CLAUDE.md</span>
+          </label>
+          <label class="checkbox" for="opt-project-mcp">
+            <input type="checkbox" id="opt-project-mcp">
+            <span class="check-box" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"></path></svg>
+            </span>
+            <span class="check-label">Восстанавливать проектные MCP-серверы (только для существующих папок проектов)</span>
+          </label>
+        </div>
         <div class="actions">
           <button id="btn-restore" class="btn primary" type="button" disabled>Восстановить</button>
+          <button id="btn-cancel" class="btn danger hidden" type="button">Отменить восстановление</button>
         </div>
         <pre id="restore-log" class="log"></pre>
         <div id="restore-report" class="result"></div>
+        <div id="report-actions" class="actions hidden">
+          <button id="btn-copy-report" class="btn" type="button">Скопировать отчёт</button>
+          <button id="btn-save-report" class="btn" type="button">Сохранить отчёт…</button>
+        </div>
+        <div id="report-status" class="result"></div>
       </section>
     </main>
+  </div>
+
+  <div id="drop-overlay" class="overlay hidden" aria-hidden="true">
+    <div class="overlay-card drop-card">
+      <p class="drop-title">Отпустите файл бэкапа</p>
+      <p class="dialog-text">Файл откроется на вкладке «Восстановление»</p>
+    </div>
+  </div>
+
+  <div id="unlock-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="unlock-title">
+    <div class="overlay-card dialog-card">
+      <h2 id="unlock-title" class="dialog-title">Файл зашифрован</h2>
+      <p id="unlock-file" class="dialog-text">Введите пароль, чтобы открыть бэкап.</p>
+      <input id="unlock-password" class="text-input" type="password" placeholder="Пароль" autocomplete="off" aria-label="Пароль">
+      <div id="unlock-error" class="result"></div>
+      <div class="actions">
+        <button id="btn-unlock" class="btn primary" type="button">Открыть</button>
+        <button id="btn-unlock-cancel" class="btn" type="button">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="about-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="about-title">
+    <div class="overlay-card dialog-card about-card">
+      <h2 id="about-title" class="dialog-title">Claude Backup</h2>
+      <p id="about-version" class="dialog-text"></p>
+      <div class="actions">
+        <button class="btn" data-link="repo" type="button">Репозиторий</button>
+        <button class="btn" data-link="releases" type="button">Релизы</button>
+        <button class="btn" data-link="issues" type="button">Проблемы</button>
+      </div>
+      <div class="actions">
+        <button id="btn-check-updates" class="btn primary" type="button">Проверить обновления</button>
+        <button id="btn-copy-diagnostics" class="btn" type="button">Скопировать диагностику</button>
+      </div>
+      <div id="about-update-result" class="result"></div>
+      <div class="actions">
+        <button id="btn-open-release" class="btn hidden" type="button">Открыть страницу релиза</button>
+      </div>
+      <div id="about-diag-status" class="result"></div>
+      <p class="hint">Проверка обновлений только сообщает о новой версии и не скачивает файлы. Диагностика не содержит ключей и содержимого MCP-серверов.</p>
+      <div class="actions">
+        <button id="btn-about-close" class="btn" type="button">Закрыть</button>
+      </div>
+    </div>
   </div>
 </body>
 </html>

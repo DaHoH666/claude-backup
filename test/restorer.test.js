@@ -224,7 +224,7 @@ test('executePlan выполняет шаги по порядку, пишет с
   const events = [];
   const report = await executePlan(plan, manifest, { runClaude: runner, claudeDir, claudeJsonPath, onEvent: (e) => events.push(e) });
   assert.equal(report.ok, true);
-  assert.deepEqual(report.summary, { ok: 7, skipped: 0, failed: 0 });
+  assert.deepEqual(report.summary, { ok: 7, skipped: 0, failed: 0, cancelled: 0 });
   assert.equal(fs.readFileSync(path.join(claudeDir, 'skills', 'docx', 'SKILL.md'), 'utf8'), '# docx');
   assert.ok(calls.some((c) => c.args[0] === 'plugin' && c.args[1] === 'install' && c.args[2] === 'superpowers@anthropic-plugin-directory'));
   assert.equal(report.verification.length, 4);
@@ -342,6 +342,6 @@ test('skip- и fail-шаги плана не запускают CLI', async (t) 
   const report = await executePlan(plan, manifest, { runClaude: spy, claudeDir, claudeJsonPath });
   assert.equal(called, 0);
   assert.deepEqual(report.items.map((i) => i.status), ['skipped', 'failed']);
-  assert.deepEqual(report.summary, { ok: 0, skipped: 1, failed: 1 });
+  assert.deepEqual(report.summary, { ok: 0, skipped: 1, failed: 1, cancelled: 0 });
   assert.equal(report.ok, false);
 });

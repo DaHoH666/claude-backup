@@ -20,7 +20,8 @@ test('пустая папка .claude — пустой инвентарь без
   const claudeDir = path.join(tmp(t), '.claude');
   fs.mkdirSync(claudeDir);
   assert.deepEqual(scanClaude(claudeDir), {
-    skills: [], plugins: [], marketplaces: [], mcpServers: {}, warnings: [],
+    skills: [], plugins: [], marketplaces: [], mcpServers: {}, agents: [], commands: [],
+    outputStyles: [], claudeMd: null, projectMcpServers: [], warnings: [],
   });
 });
 

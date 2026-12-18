@@ -49,7 +49,7 @@ test('createManifest выбирает отмеченное и только ну�
   };
   const mm = m.createManifest(sampleInventory(), selection, META);
   assert.equal(mm.format, 'claude-backup');
-  assert.equal(mm.formatVersion, 1);
+  assert.equal(mm.formatVersion, 2);
   assert.equal(mm.createdAt, '2026-12-17T10:00:00.000Z');
   assert.deepEqual(mm.app, { name: 'Claude Backup', version: '1.0.0' });
   assert.deepEqual(mm.source, { hostname: 'PC', platform: 'win32', claudeVersion: '2.1.351' });
@@ -72,7 +72,7 @@ test('parseManifest отклоняет не-JSON, чужой формат и ч�
   assert.match(badJson.error, /Не удалось прочитать файл/);
   const wrongFormat = m.parseManifest(JSON.stringify({ format: 'other' }));
   assert.match(wrongFormat.error, /не файл бэкапа/i);
-  const wrongVersion = m.parseManifest(JSON.stringify({ format: 'claude-backup', formatVersion: 2 }));
+  const wrongVersion = m.parseManifest(JSON.stringify({ format: 'claude-backup', formatVersion: 3 }));
   assert.match(wrongVersion.error, /версия формата/i);
 });
 
@@ -145,7 +145,7 @@ test('validateManifest: плохие id, источники, дубликаты'
 test('validateManifest принимает манифест из createManifest', () => {
   assert.deepEqual(m.validateManifest(validManifest()), { ok: true });
   assert.equal(m.FORMAT_NAME, 'claude-backup');
-  assert.equal(m.FORMAT_VERSION, 1);
+  assert.equal(m.FORMAT_VERSION, 2);
   assert.equal(m.MAX_SKILLS_BYTES, 50 * 1024 * 1024);
 });
 

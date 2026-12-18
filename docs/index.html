@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Claude Backup — всё окружение Claude Code в одном файле</title>
-  <meta name="description" content="Claude Backup — открытое приложение для Windows: сохраняет скиллы, плагины, маркетплейсы и MCP-серверы Claude Code в один JSON-файл и восстанавливает их на другом компьютере.">
+  <meta name="description" content="Claude Backup — открытое приложение для Windows: сохраняет скиллы, агенты, команды, стили вывода, CLAUDE.md, плагины и MCP-серверы Claude Code в один JSON-файл и восстанавливает их на другом компьютере.">
   <meta name="theme-color" content="#0a0c11">
   <link rel="canonical" href="https://dahoh666.github.io/claude-backup/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Claude Backup">
   <meta property="og:title" content="Claude Backup — всё окружение Claude Code в одном файле">
-  <meta property="og:description" content="Скиллы, плагины, маркетплейсы и MCP-серверы Claude Code в одном JSON-файле. Portable EXE для Windows, MIT.">
+  <meta property="og:description" content="Скиллы, агенты, команды, стили, CLAUDE.md, плагины и MCP-серверы Claude Code в одном JSON-файле — с SHA-256 и шифрованием паролем. Portable EXE для Windows, MIT.">
   <meta property="og:url" content="https://dahoh666.github.io/claude-backup/">
   <meta property="og:image" content="https://dahoh666.github.io/claude-backup/assets/og.png">
   <meta property="og:image:width" content="1280">
@@ -18,7 +18,7 @@
   <meta property="og:locale" content="ru_RU">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Claude Backup — всё окружение Claude Code в одном файле">
-  <meta name="twitter:description" content="Скиллы, плагины, маркетплейсы и MCP-серверы Claude Code в одном JSON-файле. Portable EXE для Windows, MIT.">
+  <meta name="twitter:description" content="Скиллы, агенты, команды, стили, CLAUDE.md, плагины и MCP-серверы Claude Code в одном JSON-файле — с SHA-256 и шифрованием паролем. Portable EXE для Windows, MIT.">
   <meta name="twitter:image" content="https://dahoh666.github.io/claude-backup/assets/og.png">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
@@ -63,16 +63,16 @@
     <section class="hero" id="top">
       <div class="wrap">
         <div class="hero-badges hero-in" data-reveal>
-          <span class="tag tag-ver">v1.1.0</span>
+          <span class="tag tag-ver">v1.2.0</span>
           <span class="tag">Windows 10/11 x64</span>
           <span class="tag">MIT</span>
         </div>
         <h1 class="hero-in" data-reveal style="--d:60ms">Всё окружение Claude&nbsp;Code —<br><span class="hl">в одном файле</span></h1>
-        <p class="lead hero-in" data-reveal style="--d:120ms">Claude Backup сохраняет установленные скиллы, плагины, маркетплейсы и MCP-серверы в один переносимый JSON-файл — и восстанавливает их на другом компьютере штатными командами Claude&nbsp;Code CLI.</p>
+        <p class="lead hero-in" data-reveal style="--d:120ms">Claude Backup сохраняет установленные скиллы, агенты, команды, стили вывода, <code>CLAUDE.md</code>, плагины, маркетплейсы и MCP-серверы в один переносимый JSON-файл — с контрольной суммой SHA-256 и шифрованием паролем — и восстанавливает их на другом компьютере штатными командами Claude&nbsp;Code CLI.</p>
         <div class="cta-row hero-in" data-reveal style="--d:180ms">
-          <a class="btn btn-primary btn-lg" href="https://github.com/DaHoH666/claude-backup/releases/download/v1.1.0/Claude-Backup-1.1.0-win-x64.exe" download>
+          <a class="btn btn-primary btn-lg" href="https://github.com/DaHoH666/claude-backup/releases/download/v1.2.0/Claude-Backup-1.2.0-win-x64.exe" download>
             <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>
-            <span>Скачать Claude-Backup-1.1.0-win-x64.exe</span>
+            <span>Скачать Claude-Backup-1.2.0-win-x64.exe</span>
           </a>
           <a class="btn btn-ghost btn-lg" href="https://github.com/DaHoH666/claude-backup" rel="noopener">Исходный код на GitHub</a>
         </div>
@@ -96,8 +96,8 @@
                 <svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>
               </span>
               <span class="core-txt">
-                <b class="core-name">claude-backup-2026-12-17.json</b>
-                <span class="core-sub">один файл, четыре коллекции</span>
+                <b class="core-name">claude-backup-2026-12-18.json</b>
+                <span class="core-sub">один файл, формат v2 + SHA-256</span>
               </span>
             </div>
           </div>
@@ -124,7 +124,7 @@
     <section class="sec" id="inside">
       <div class="wrap">
         <h2 data-reveal>Что лежит в файле бэкапа</h2>
-        <p class="sec-lead" data-reveal>Четыре коллекции в одном JSON. Откройте вкладку, чтобы увидеть фрагмент настоящего формата.</p>
+        <p class="sec-lead" data-reveal>Формат v2: маркетплейсы, плагины, скиллы, MCP-серверы, а также агенты, команды, стили вывода, глобальный <code>CLAUDE.md</code> и проектные MCP-серверы. В файл встроена контрольная сумма SHA-256, а по желанию он шифруется паролем (AES-256-GCM + scrypt).</p>
 
         <div class="inside-grid" data-reveal>
           <div class="vtabs" role="tablist" aria-orientation="vertical" aria-label="Коллекции файла бэкапа">
@@ -237,8 +237,8 @@
     <!-- RESTORE -->
     <section class="sec" id="restore">
       <div class="wrap">
-        <h2 data-reveal>Шесть шагов восстановления</h2>
-        <p class="sec-lead" data-reveal>Файл проверяется и валидируется до любых действий, а затем шаги выполняются штатными командами <code>claude</code> CLI. Ошибка на одном шаге не останавливает остальные — она попадёт в итоговый отчёт.</p>
+        <h2 data-reveal>Восстановление с предпросмотром</h2>
+        <p class="sec-lead" data-reveal>Файл проверяется и валидируется до любых действий (формат, SHA-256, пути), затем строится план без изменений на диске: «будет установлено», «уже есть — пропуск», «конфликт» или «замена». Шаги выполняются штатными командами <code>claude</code> CLI; ошибка на одном шаге не останавливает остальные — она попадёт в итоговый отчёт.</p>
 
         <div class="restore-card" id="restore-card" data-reveal>
           <div class="rsteps" data-rsteps>
@@ -285,13 +285,13 @@
               <div class="rdetail" id="rdetail-2" role="group" aria-label="Шаг 3: Скиллы" hidden>
                 <span class="rd-count">Шаг 3 из 6</span>
                 <h3>Скиллы</h3>
-                <p>Файлы из base64 записываются в <code>~/.claude/skills/&lt;name&gt;/</code>. Уже существующий скилл пропускается, пока не включена галочка «Перезаписывать существующие скиллы».</p>
+                <p>Файлы из base64 записываются в <code>~/.claude/skills/&lt;name&gt;/</code>. Уже существующий скилл пропускается, пока не включена галочка «Перезаписывать существующие скиллы». Агенты, команды, стили вывода и <code>CLAUDE.md</code> заменяются только по галочке для конкретного пункта.</p>
                 <code class="rd-meta">~/.claude/skills/&lt;name&gt;/</code>
               </div>
               <div class="rdetail" id="rdetail-3" role="group" aria-label="Шаг 4: MCP-серверы" hidden>
                 <span class="rd-count">Шаг 4 из 6</span>
                 <h3>MCP-серверы</h3>
-                <p>User-scope серверы добавляются через <code>claude mcp add-json</code>, определение передаётся через stdin. Чужой сервер с тем же именем и другим определением не перезаписывается — фиксируется конфликт.</p>
+                <p>User-scope серверы добавляются через <code>claude mcp add-json</code>, определение передаётся через stdin. Чужой сервер с тем же именем и другим определением не перезаписывается — фиксируется конфликт; заменить его можно явной галочкой «Заменить MCP-сервер» (<code>mcp remove</code> → <code>mcp add-json</code>).</p>
                 <code class="rd-meta">claude mcp add-json &lt;имя&gt; - --scope user</code>
               </div>
               <div class="rdetail" id="rdetail-4" role="group" aria-label="Шаг 5: Состояние плагинов" hidden>
@@ -325,6 +325,10 @@
 
         <div class="sec-card" data-reveal>
           <ul class="sec-rows">
+            <li>
+              <span class="sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 3 5 6v5c0 4.4 2.9 8.2 7 10 4.1-1.8 7-5.6 7-10V6z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m9 12 2.2 2.2 4-3.8"/></svg></span>
+              <div><b>Целостность и шифрование</b><span>SHA-256 проверяется при открытии файла и в <code>--verify</code>. Опциональное шифрование паролем: AES-256-GCM + scrypt, без сторонних библиотек.</span></div>
+            </li>
             <li>
               <span class="sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 3 5 6v5c0 4.4 2.9 8.2 7 10 4.1-1.8 7-5.6 7-10V6z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m9 12 2.2 2.2 4-3.8"/></svg></span>
               <div><b>Рендерер изолирован</b><span><code>contextIsolation: true</code>, <code>nodeIntegration: false</code>, <code>sandbox: true</code>, строгий CSP, запрет навигации, новых окон и <code>webview</code>.</span></div>
@@ -430,23 +434,23 @@
         <div class="dl-card" data-reveal>
           <div class="dl-head">
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>
-            <span>Claude-Backup-1.1.0-win-x64.exe</span>
+            <span>Claude-Backup-1.2.0-win-x64.exe</span>
             <span class="dl-size">106 МБ</span>
           </div>
           <div class="dl-body">
             <div class="dl-main">
               <img class="dl-logo" src="assets/logo-512.png" width="84" height="84" alt="">
-              <h2>Claude Backup 1.1.0</h2>
+              <h2>Claude Backup 1.2.0</h2>
               <div class="dl-tags">
                 <span class="tag">Windows 10/11 x64</span>
                 <span class="tag">portable EXE</span>
                 <span class="tag">MIT</span>
               </div>
-              <p>Один портативный файл: распаковывается во временную папку при запуске. Права администратора и установка не нужны.</p>
+              <p>Один портативный файл: распаковывается во временную папку при запуске. Права администратора и установка не нужны. Поддерживает тихий режим <code>--backup</code> / <code>--verify</code> для планировщика задач.</p>
               <div class="cta-row">
-                <a class="btn btn-primary btn-lg" href="https://github.com/DaHoH666/claude-backup/releases/download/v1.1.0/Claude-Backup-1.1.0-win-x64.exe" download>
+                <a class="btn btn-primary btn-lg" href="https://github.com/DaHoH666/claude-backup/releases/download/v1.2.0/Claude-Backup-1.2.0-win-x64.exe" download>
                   <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>
-                  <span>Скачать Claude-Backup-1.1.0-win-x64.exe</span>
+                  <span>Скачать Claude-Backup-1.2.0-win-x64.exe</span>
                 </a>
                 <a class="btn btn-ghost btn-lg" href="https://github.com/DaHoH666/claude-backup/releases" rel="noopener">Релизы на GitHub</a>
               </div>
@@ -454,11 +458,11 @@
             <div class="dl-side">
               <div class="sha-head">
                 <span>SHA-256</span>
-                <button type="button" class="copy-btn" id="copy-sha" data-copy="A49CFE960BAC77A4F61CCE80523A88D6AD5D349345420ECB6FC9DAE7AD0ED60A">Скопировать</button>
+                <button type="button" class="copy-btn" id="copy-sha" data-copy="AFF92AF2FC0FD17181A76A51138184DC482A12DBEAF6299C3ED7331D3C7CF3C2">Скопировать</button>
               </div>
-              <code class="sha-code">A49CFE960BAC77A4F61CCE80523A88D6AD5D349345420ECB6FC9DAE7AD0ED60A</code>
+              <code class="sha-code">AFF92AF2FC0FD17181A76A51138184DC482A12DBEAF6299C3ED7331D3C7CF3C2</code>
               <p class="sha-hint">Сверьте хеш после скачивания:</p>
-              <pre class="sha-cmd"><code>Get-FileHash .\Claude-Backup-1.1.0-win-x64.exe -Algorithm SHA256</code></pre>
+              <pre class="sha-cmd"><code>Get-FileHash .\Claude-Backup-1.2.0-win-x64.exe -Algorithm SHA256</code></pre>
               <p class="dl-warn">Сборка не подписана сертификатом кода, поэтому SmartScreen может предупредить о неизвестном издателе. Сначала сверьте SHA-256.</p>
             </div>
           </div>

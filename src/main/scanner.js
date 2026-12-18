@@ -1,9 +1,11 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { NAME_RE, PLUGIN_ID_RE, isValidMarketplaceSource } = require('./manifest');
+const { NAME_RE, PLUGIN_ID_RE, isValidMarketplaceSource, isAbsoluteProjectPath, safeRelativePath } = require('./manifest');
 
 const BUILTIN_MARKETPLACE = 'anthropic-plugin-directory';
+const MAX_PROJECT_SCAN = 200;
+const MAX_MCP_JSON_BYTES = 1024 * 1024;
 
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -13,26 +15,30 @@ function byString(a, b) {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+function readJsonFile(file, warnings) {
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (err) {
+    if (err.code !== 'ENOENT' && err.code !== 'ENOTDIR') {
+      warnings.push('Не удалось прочитать ' + file);
+    }
+    return { ok: false };
+  }
+  try {
+    return { ok: true, value: JSON.parse(text) };
+  } catch {
+    warnings.push('Не удалось прочитать ' + file);
+    return { ok: false };
+  }
+}
+
 function scanClaude(claudeDir, options = {}) {
   const warnings = [];
   const claudeJsonPath = options.claudeJsonPath || path.join(path.dirname(claudeDir), '.claude.json');
 
   function readJson(file) {
-    let text;
-    try {
-      text = fs.readFileSync(file, 'utf8');
-    } catch (err) {
-      if (err.code !== 'ENOENT' && err.code !== 'ENOTDIR') {
-        warnings.push('Не удалось прочитать ' + file);
-      }
-      return { ok: false };
-    }
-    try {
-      return { ok: true, value: JSON.parse(text) };
-    } catch {
-      warnings.push('Не удалось прочитать ' + file);
-      return { ok: false };
-    }
+    return readJsonFile(file, warnings);
   }
 
   const settingsResult = readJson(path.join(claudeDir, 'settings.json'));
@@ -171,10 +177,8 @@ function scanClaude(claudeDir, options = {}) {
 
   // --- MCP ---
   const claudeJson = readJson(claudeJsonPath);
-  const rawMcp =
-    claudeJson.ok && isPlainObject(claudeJson.value) && isPlainObject(claudeJson.value.mcpServers)
-      ? claudeJson.value.mcpServers
-      : {};
+  const claudeJsonValue = claudeJson.ok && isPlainObject(claudeJson.value) ? claudeJson.value : {};
+  const rawMcp = isPlainObject(claudeJsonValue.mcpServers) ? claudeJsonValue.mcpServers : {};
   const mcpServers = {};
   for (const name of Object.keys(rawMcp)) {
     if (!NAME_RE.test(name)) {
@@ -188,7 +192,186 @@ function scanClaude(claudeDir, options = {}) {
     mcpServers[name] = rawMcp[name];
   }
 
-  return { skills, plugins, marketplaces, mcpServers, warnings };
+  // --- Агенты ---
+  const agents = scanNamedMarkdownDir(path.join(claudeDir, 'agents'), 'Агент', warnings);
+
+  // --- Команды (могут быть вложенными: git/commit.md) ---
+  const commands = scanCommandsDir(path.join(claudeDir, 'commands'), warnings);
+
+  // --- Стили вывода ---
+  const outputStyles = scanNamedMarkdownDir(path.join(claudeDir, 'output-styles'), 'Стиль вывода', warnings);
+
+  // --- Глобальный CLAUDE.md ---
+  let claudeMd = null;
+  const claudeMdPath = path.join(claudeDir, 'CLAUDE.md');
+  try {
+    const st = fs.lstatSync(claudeMdPath);
+    if (st.isSymbolicLink()) {
+      warnings.push('CLAUDE.md: пропущен симлинк');
+    } else if (st.isFile()) {
+      const buf = fs.readFileSync(claudeMdPath);
+      claudeMd = {
+        personal: true,
+        files: [{ path: 'CLAUDE.md', encoding: 'base64', data: buf.toString('base64') }],
+      };
+    }
+  } catch (err) {
+    if (err.code !== 'ENOENT' && err.code !== 'ENOTDIR') {
+      warnings.push('CLAUDE.md: не удалось прочитать');
+    }
+  }
+
+  // --- Проектные MCP ---
+  const projectMcpServers = [];
+  const candidateProjects = new Set();
+  const rawProjects = isPlainObject(claudeJsonValue.projects) ? claudeJsonValue.projects : {};
+  for (const p of Object.keys(rawProjects)) {
+    if (isAbsoluteProjectPath(p)) candidateProjects.add(p);
+  }
+  for (const p of plugins) {
+    if (p.projectPath && isAbsoluteProjectPath(p.projectPath)) candidateProjects.add(p.projectPath);
+  }
+  const sortedProjects = Array.from(candidateProjects).sort(byString).slice(0, MAX_PROJECT_SCAN);
+  for (const projectPath of sortedProjects) {
+    const projectRecord = isPlainObject(rawProjects[projectPath]) ? rawProjects[projectPath] : null;
+    if (projectRecord && isPlainObject(projectRecord.mcpServers)) {
+      const servers = filterMcpMap(projectRecord.mcpServers, warnings);
+      if (Object.keys(servers).length > 0) {
+        projectMcpServers.push({ projectPath, source: 'claude-json', servers });
+      }
+    }
+    const mcpJsonPath = path.join(projectPath, '.mcp.json');
+    let st;
+    try {
+      st = fs.lstatSync(mcpJsonPath);
+    } catch {
+      st = null;
+    }
+    if (!st) continue;
+    if (st.isSymbolicLink()) {
+      warnings.push('Проектный MCP ' + projectPath + ': пропущен симлинк .mcp.json');
+      continue;
+    }
+    if (!st.isFile()) continue;
+    if (st.size > MAX_MCP_JSON_BYTES) {
+      warnings.push('Проектный MCP ' + projectPath + ': .mcp.json слишком большой');
+      continue;
+    }
+    const mcpJson = readJsonFile(mcpJsonPath, warnings);
+    if (!mcpJson.ok || !isPlainObject(mcpJson.value) || !isPlainObject(mcpJson.value.mcpServers)) continue;
+    const servers = filterMcpMap(mcpJson.value.mcpServers, warnings);
+    if (Object.keys(servers).length > 0) {
+      projectMcpServers.push({ projectPath, source: 'mcp-json', servers });
+    }
+  }
+  projectMcpServers.sort((a, b) => byString(a.projectPath, b.projectPath) || byString(a.source, b.source));
+
+  return {
+    skills,
+    plugins,
+    marketplaces,
+    mcpServers,
+    agents,
+    commands,
+    outputStyles,
+    claudeMd,
+    projectMcpServers,
+    warnings,
+  };
+}
+
+function filterMcpMap(raw, warnings) {
+  const out = {};
+  for (const name of Object.keys(raw)) {
+    if (!NAME_RE.test(name)) {
+      warnings.push('MCP-сервер ' + name + ': пропущено некорректное имя');
+      continue;
+    }
+    if (!isPlainObject(raw[name])) {
+      warnings.push('MCP-сервер ' + name + ': некорректное определение');
+      continue;
+    }
+    out[name] = raw[name];
+  }
+  return out;
+}
+
+// Плоский каталог с md-файлами (агенты, стили вывода): один файл = один элемент.
+function scanNamedMarkdownDir(dir, kindLabel, warnings) {
+  const items = [];
+  let entries = [];
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch (err) {
+    if (err.code !== 'ENOENT' && err.code !== 'ENOTDIR') {
+      warnings.push('Не удалось прочитать ' + dir);
+    }
+    return items;
+  }
+  entries.sort((a, b) => byString(a.name, b.name));
+  for (const e of entries) {
+    if (!e.name.toLowerCase().endsWith('.md')) continue;
+    if (e.isSymbolicLink()) {
+      warnings.push(kindLabel + ' ' + e.name + ': пропущен симлинк ' + e.name);
+      continue;
+    }
+    if (!e.isFile()) continue;
+    const name = e.name.slice(0, -3);
+    if (!NAME_RE.test(name)) {
+      warnings.push(kindLabel + ' ' + name + ': пропущено некорректное имя');
+      continue;
+    }
+    try {
+      const buf = fs.readFileSync(path.join(dir, e.name));
+      items.push({ name, files: [{ path: e.name, encoding: 'base64', data: buf.toString('base64') }] });
+    } catch {
+      warnings.push(kindLabel + ' ' + name + ': не удалось прочитать ' + e.name);
+    }
+  }
+  items.sort((a, b) => byString(a.name, b.name));
+  return items;
+}
+
+// Каталог команд: .md-файлы могут лежать во вложенных подкаталогах (git/commit.md).
+function scanCommandsDir(dir, warnings) {
+  const items = [];
+  function walk(currentDir, relDir) {
+    let entries;
+    try {
+      entries = fs.readdirSync(currentDir, { withFileTypes: true });
+    } catch (err) {
+      if (relDir === '' && (err.code === 'ENOENT' || err.code === 'ENOTDIR')) return;
+      warnings.push('Команда ' + (relDir || '.') + ': не удалось прочитать каталог');
+      return;
+    }
+    entries.sort((a, b) => byString(a.name, b.name));
+    for (const e of entries) {
+      const relPath = relDir ? relDir + '/' + e.name : e.name;
+      if (e.isSymbolicLink()) {
+        warnings.push('Команда ' + relPath + ': пропущен симлинк');
+        continue;
+      }
+      if (e.isDirectory()) {
+        walk(path.join(currentDir, e.name), relPath);
+        continue;
+      }
+      if (!e.isFile() || !e.name.toLowerCase().endsWith('.md')) continue;
+      const name = relPath.slice(0, -3);
+      if (name === '' || safeRelativePath(relPath) === null) {
+        warnings.push('Команда ' + relPath + ': пропущено некорректное имя');
+        continue;
+      }
+      try {
+        const buf = fs.readFileSync(path.join(currentDir, e.name));
+        items.push({ name, files: [{ path: relPath, encoding: 'base64', data: buf.toString('base64') }] });
+      } catch {
+        warnings.push('Команда ' + name + ': не удалось прочитать ' + relPath);
+      }
+    }
+  }
+  walk(dir, '');
+  items.sort((a, b) => byString(a.name, b.name));
+  return items;
 }
 
 function walkSkillDir(dir, rel, skillName, files, warnings) {
