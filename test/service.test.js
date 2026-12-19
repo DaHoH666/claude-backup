@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createService } = require('../src/main/service');
+const { createService, normalizeRestoreOptions, MAX_RESTORE_KEY_ITEMS, MAX_RESTORE_KEY_LENGTH } = require('../src/main/service');
 
 const CLI_OK = { found: true, path: 'C:/fake/claude.exe', kind: 'exe', version: '2.1.351', supported: true, minSupported: '2.1.351' };
 const CLI_NONE = { found: false, path: null, kind: null, version: null, supported: false, minSupported: '2.1.351' };
@@ -235,4 +235,78 @@ test('restore отклоняет невалидный манифест до за
   assert.equal(report.ok, false);
   assert.match(report.error, /Недопустимый путь/);
   assert.equal(called, 0);
+});
+
+test('normalizeRestoreOptions: строгие типы, границы длины и количества ключей', () => {
+  assert.deepEqual(normalizeRestoreOptions(null), {
+    overwriteSkills: false,
+    overwriteKeys: [],
+    replaceMcpKeys: [],
+    restoreProjectMcp: false,
+  });
+  assert.deepEqual(normalizeRestoreOptions({ overwriteSkills: 'true', overwriteKeys: 'x', restoreProjectMcp: 1 }), {
+    overwriteSkills: false,
+    overwriteKeys: [],
+    replaceMcpKeys: [],
+    restoreProjectMcp: false,
+  });
+  const len = MAX_RESTORE_KEY_LENGTH;
+  assert.ok(len >= 2048);
+  const atLimit = 'k'.repeat(len);
+  const tooLong = 'k'.repeat(len + 1);
+  const opts = normalizeRestoreOptions({
+    overwriteSkills: true,
+    overwriteKeys: ['', 42, null, atLimit, tooLong, 'commands:foo'],
+    replaceMcpKeys: [atLimit, tooLong],
+    restoreProjectMcp: true,
+  });
+  assert.equal(opts.overwriteSkills, true);
+  assert.equal(opts.restoreProjectMcp, true);
+  assert.deepEqual(opts.overwriteKeys, [atLimit, 'commands:foo']);
+  assert.deepEqual(opts.replaceMcpKeys, [atLimit]);
+
+  // 600 длинных ключей и список до MAX_RESTORE_KEY_ITEMS не обрезаются.
+  const many = Array.from({ length: 600 }, (_, i) => 'mcp:' + 'a'.repeat(590) + i);
+  const parsed = normalizeRestoreOptions({ overwriteKeys: many });
+  assert.equal(parsed.overwriteKeys.length, 600);
+  assert.deepEqual(parsed.overwriteKeys, many);
+
+  const huge = Array.from({ length: MAX_RESTORE_KEY_ITEMS + 5 }, (_, i) => 'k' + i);
+  const normalizedHuge = normalizeRestoreOptions({ overwriteKeys: huge });
+  assert.equal(normalizedHuge.overwriteKeys.length, MAX_RESTORE_KEY_ITEMS);
+  assert.equal(normalizedHuge.overwriteKeys[0], 'k0');
+  assert.equal(normalizedHuge.overwriteKeys[MAX_RESTORE_KEY_ITEMS - 1], 'k' + (MAX_RESTORE_KEY_ITEMS - 1));
+});
+
+test('ключи восстановления для проектных MCP максимальной длины не теряются (CB-03)', async (t) => {
+  const src = makeSource(t);
+  const source = createService({ ...src, appVersion: '1.0.0', hostname: 'PC', detectCli: async () => CLI_OK, createRunner: () => async () => ({ code: 0, stdout: '', stderr: '' }) });
+  const manifest = source.openBackup((await source.createBackupText(SELECTION)).text).manifest;
+
+  const targetRoot = tmpRoot(t, 'cb-target-');
+  const targetClaudeDir = path.join(targetRoot, '.claude');
+  fs.mkdirSync(targetClaudeDir, { recursive: true });
+  const proj = path.join(targetRoot, 'proj');
+  fs.mkdirSync(proj, { recursive: true });
+  const serverName = 's'.repeat(200);
+  manifest.projectMcpServers = [
+    { projectPath: proj, source: 'mcp-json', servers: { [serverName]: { type: 'http', url: 'https://mcp.example/long' } } },
+    { projectPath: proj, source: 'claude-json', servers: { [serverName]: { type: 'stdio', command: 'x' } } },
+  ];
+  const target = createService({
+    claudeDir: targetClaudeDir, claudeJsonPath: path.join(targetRoot, '.claude.json'), appVersion: '1.0.0', hostname: 'T',
+    detectCli: async () => CLI_OK,
+    createRunner: () => async () => ({ code: 0, stdout: '', stderr: '' }),
+  });
+  const preview = await target.previewRestore(manifest, { restoreProjectMcp: true });
+  assert.equal(preview.ok, true, preview.error);
+  const projectSteps = preview.steps.filter((s) => s.kind === 'project-mcp');
+  assert.equal(projectSteps.length, 2);
+  for (const step of projectSteps) {
+    assert.ok(step.key.length > 0 && step.key.length <= MAX_RESTORE_KEY_LENGTH, String(step.key.length));
+    // Ключ переживает normalizeRestoreOptions без обрезки.
+    const normalized = normalizeRestoreOptions({ overwriteKeys: [step.key] });
+    assert.deepEqual(normalized.overwriteKeys, [step.key]);
+  }
+  assert.ok(projectSteps.every((s) => s.action === 'run' || s.status === 'install'));
 });

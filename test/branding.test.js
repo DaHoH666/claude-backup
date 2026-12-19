@@ -14,9 +14,12 @@ function readPngSize(buf) {
 test('branding: логотип и иконки присутствуют и валидны', () => {
   const svg = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'assets', 'logo.svg'), 'utf8');
   assert.match(svg, /<svg[^>]*viewBox="0 0 512 512"/);
-  assert.equal(readPngSize(fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'assets', 'icon.png'))).width, 256);
-  assert.equal(readPngSize(fs.readFileSync(path.join(ROOT, 'build', 'icon.png'))).width, 256);
-  assert.equal(readPngSize(fs.readFileSync(path.join(ROOT, 'assets', 'logo-512.png'))).width, 512);
+  const icon = readPngSize(fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'assets', 'icon.png')));
+  assert.deepEqual(icon, { width: 256, height: 256 });
+  const buildIcon = readPngSize(fs.readFileSync(path.join(ROOT, 'build', 'icon.png')));
+  assert.deepEqual(buildIcon, { width: 256, height: 256 });
+  const logo512 = readPngSize(fs.readFileSync(path.join(ROOT, 'assets', 'logo-512.png')));
+  assert.deepEqual(logo512, { width: 512, height: 512 });
 
   const ico = fs.readFileSync(path.join(ROOT, 'build', 'icon.ico'));
   assert.equal(ico.readUInt16LE(0), 0, 'резервное поле ICO');
@@ -27,11 +30,20 @@ test('branding: логотип и иконки присутствуют и ва�
   for (let i = 0; i < count; i += 1) {
     const entry = 6 + i * 16;
     const w = ico[entry] === 0 ? 256 : ico[entry];
+    const h = ico[entry + 1] === 0 ? 256 : ico[entry + 1];
+    const bpp = ico.readUInt16LE(entry + 6);
+    const bytes = ico.readUInt32LE(entry + 8);
     sizes.push(w);
+    assert.equal(h, w, 'высота кадра ICO совпадает с шириной');
+    assert.ok([0, 1, 4, 8, 24, 32].includes(bpp), `bpp=${bpp}`);
     const offset = ico.readUInt32LE(entry + 12);
     assert.equal(ico.subarray(offset, offset + 8).toString('hex'), '89504e470d0a1a0a', 'кадр ICO должен быть PNG');
+    assert.ok(offset + bytes <= ico.length, 'кадр ICO не выходит за границы файла');
+    const png = { width: ico.readUInt32BE(offset + 16), height: ico.readUInt32BE(offset + 20) };
+    assert.deepEqual(png, { width: w, height: h }, `PNG-кадр ${w}px должен иметь те же размеры`);
   }
   assert.ok(sizes.includes(16) && sizes.includes(32) && sizes.includes(256), 'размеры 16/32/256 в ICO');
+  assert.equal(new Set(sizes).size, sizes.length, 'размеры в ICO не повторяются');
 });
 
 test('branding: анимированный логотип встроен в шапку интерфейса', () => {

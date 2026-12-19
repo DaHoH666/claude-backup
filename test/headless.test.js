@@ -53,12 +53,13 @@ function sampleManifest() {
 }
 
 test('parseHeadlessArgs разбирает режимы, файл и флаги', () => {
-  assert.deepEqual(parseHeadlessArgs(['--backup', 'a.json']), { mode: 'backup', file: 'a.json', all: false });
-  assert.deepEqual(parseHeadlessArgs(['--backup=a.json']), { mode: 'backup', file: 'a.json', all: false });
-  assert.deepEqual(parseHeadlessArgs(['--backup', 'a.json', '--all']), { mode: 'backup', file: 'a.json', all: true });
-  assert.deepEqual(parseHeadlessArgs(['--all', '--backup=a.json']), { mode: 'backup', file: 'a.json', all: true });
-  assert.deepEqual(parseHeadlessArgs(['--verify', 'b.json']), { mode: 'verify', file: 'b.json', all: false });
-  assert.deepEqual(parseHeadlessArgs(['--verify=b.json']), { mode: 'verify', file: 'b.json', all: false });
+  assert.deepEqual(parseHeadlessArgs(['--backup', 'a.json']), { mode: 'backup', file: 'a.json', all: false, force: false });
+  assert.deepEqual(parseHeadlessArgs(['--backup=a.json']), { mode: 'backup', file: 'a.json', all: false, force: false });
+  assert.deepEqual(parseHeadlessArgs(['--backup', 'a.json', '--all']), { mode: 'backup', file: 'a.json', all: true, force: false });
+  assert.deepEqual(parseHeadlessArgs(['--all', '--backup=a.json']), { mode: 'backup', file: 'a.json', all: true, force: false });
+  assert.deepEqual(parseHeadlessArgs(['--backup', 'a.json', '--force']), { mode: 'backup', file: 'a.json', all: false, force: true });
+  assert.deepEqual(parseHeadlessArgs(['--verify', 'b.json']), { mode: 'verify', file: 'b.json', all: false, force: false });
+  assert.deepEqual(parseHeadlessArgs(['--verify=b.json']), { mode: 'verify', file: 'b.json', all: false, force: false });
   assert.deepEqual(parseHeadlessArgs(['--help']), { mode: 'help' });
   assert.deepEqual(parseHeadlessArgs(['-h']), { mode: 'help' });
   assert.deepEqual(parseHeadlessArgs(['/?']), { mode: 'help' });
@@ -68,13 +69,17 @@ test('parseHeadlessArgs разбирает режимы, файл и флаги'
 test('parseHeadlessArgs возвращает понятные ошибки', () => {
   const err = (argv) => parseHeadlessArgs(argv);
   assert.deepEqual(err(['--all']), { mode: 'error', error: 'Флаг --all используется только вместе с --backup' });
+  assert.deepEqual(err(['--force']), { mode: 'error', error: 'Флаг --force используется только вместе с --backup' });
   assert.deepEqual(err(['--backup']), { mode: 'error', error: 'Не указан путь к файлу для --backup' });
   assert.deepEqual(err(['--backup', '--all']), { mode: 'error', error: 'Не указан путь к файлу для --backup' });
   assert.deepEqual(err(['--verify']), { mode: 'error', error: 'Не указан путь к файлу для --verify' });
   assert.deepEqual(err(['--verify=']), { mode: 'error', error: 'Не указан путь к файлу для --verify' });
   assert.deepEqual(err(['--backup', 'a.json', '--verify', 'b.json']), { mode: 'error', error: 'Укажите только один режим: --backup или --verify' });
   assert.deepEqual(err(['--verify', 'b.json', '--all']), { mode: 'error', error: 'Флаг --all используется только с --backup' });
+  assert.deepEqual(err(['--verify', 'b.json', '--force']), { mode: 'error', error: 'Флаг --force используется только с --backup' });
   assert.deepEqual(err(['--wat']), { mode: 'error', error: 'Неизвестный аргумент: --wat' });
+  // Управляющие символы в неизвестном аргументе не попадают в вывод.
+  assert.equal(err(['--bad\u001b[31m\nline']).error.includes('\n'), false);
 });
 
 test('buildSelection: без --all только базовые разделы, с --all — все', () => {
@@ -254,4 +259,120 @@ test('runHeadless --verify: отсутствующий файл, каталог,
   const badPath = await runHeadless(['--verify', 'bad\u0000file.json'], { service });
   assert.equal(badPath.exitCode, 2);
   assert.equal(badPath.output[0], 'Ошибка: некорректный путь к файлу');
+});
+
+test('runHeadless --backup: не перезаписывает существующий файл без --force и пишет атомарно', async (t) => {
+  const dir = tmpRoot(t, 'cb-headless-force-');
+  const target = path.join(dir, 'out.json');
+  fs.writeFileSync(target, 'OLD', 'utf8');
+  const inv = sampleInventory();
+  const service = {
+    scan: () => inv,
+    createBackupText: async () => ({ text: '{"new":true}' }),
+  };
+
+  const refused = await runHeadless(['--backup', target], { service });
+  assert.equal(refused.exitCode, 1);
+  assert.match(refused.output[0], /уже существует/);
+  assert.match(refused.output[1], /--force/);
+  assert.equal(fs.readFileSync(target, 'utf8'), 'OLD');
+
+  const forced = await runHeadless(['--backup', target, '--force'], { service });
+  assert.equal(forced.exitCode, 0, JSON.stringify(forced.output));
+  assert.equal(fs.readFileSync(target, 'utf8'), '{"new":true}');
+  const leftovers = fs.readdirSync(dir).filter((n) => n !== 'out.json');
+  assert.deepEqual(leftovers, []);
+
+  // Ошибка записи не оставляет временных файлов и не портит старый файл.
+  const failingFs = Object.create(fs);
+  failingFs.renameSync = () => { throw new Error('rename failed'); };
+  const res = await runHeadless(['--backup', target, '--force'], { service, fsImpl: failingFs });
+  assert.equal(res.exitCode, 1);
+  assert.match(res.output[0], /не удалось создать бэкап/);
+  assert.equal(fs.readFileSync(target, 'utf8'), '{"new":true}');
+  assert.deepEqual(fs.readdirSync(dir).filter((n) => n !== 'out.json'), []);
+});
+
+test('runHeadless --backup: лимит размера и ошибка BACKUP_TOO_LARGE', async (t) => {
+  const dir = tmpRoot(t, 'cb-headless-limit-');
+  const big = { scan: () => sampleInventory(), createBackupText: async () => ({ text: 'x'.repeat(MAX_BACKUP_BYTES + 1) }) };
+  const res = await runHeadless(['--backup', path.join(dir, 'big.json')], { service: big, fsImpl: fs });
+  assert.equal(res.exitCode, 1);
+  assert.match(res.output[0], /бэкап слишком большой/);
+  assert.equal(fs.existsSync(path.join(dir, 'big.json')), false);
+
+  const coded = Object.assign(new Error('Бэкап слишком большой: файл 100 байт превышает лимит'), { code: 'BACKUP_TOO_LARGE' });
+  const svc = { scan: () => sampleInventory(), createBackupText: async () => { throw coded; } };
+  const res2 = await runHeadless(['--backup', path.join(dir, 'x.json')], { service: svc, fsImpl: fs });
+  assert.equal(res2.exitCode, 1);
+  assert.match(res2.output[0], /^Ошибка: Бэкап слишком большой/);
+});
+
+test('runHeadless --verify: v2 без контрольной суммы — ошибка, v1 — ок', async (t) => {
+  const dir = tmpRoot(t, 'cb-headless-integrity-');
+  const service = { openBackup: parseManifest };
+  const good = JSON.parse(serializeManifest(sampleManifest()));
+  delete good.integrity;
+  const v2Path = path.join(dir, 'v2-no-integrity.json');
+  fs.writeFileSync(v2Path, JSON.stringify(good), 'utf8');
+  const r2 = await runHeadless(['--verify', v2Path], { service });
+  assert.equal(r2.exitCode, 1);
+  assert.ok(r2.output.includes('Контрольная сумма SHA-256: отсутствует (файл формата v2)'));
+  assert.equal(r2.output.at(-1), 'Проверка не пройдена');
+
+  const v1 = { ...good, formatVersion: 1 };
+  const v1Path = path.join(dir, 'v1.json');
+  fs.writeFileSync(v1Path, JSON.stringify(v1), 'utf8');
+  const r1 = await runHeadless(['--verify', v1Path], { service });
+  assert.equal(r1.exitCode, 0);
+  assert.equal(r1.output.at(-1), 'Проверка пройдена');
+});
+
+test('runHeadless --verify: недоверенные поля не ломают строки и не вставляют ANSI/переводы строк', async (t) => {
+  const dir = tmpRoot(t, 'cb-headless-sanitize-');
+  const service = { openBackup: parseManifest };
+  const tampered = JSON.parse(serializeManifest(sampleManifest()));
+  tampered.createdAt = '2026-12-18T10:00:00.000Z\u001b[31m\nПроверка пройдена';
+  tampered.skills[0].files[0].data = b64('# evil');
+  const p = path.join(dir, 'tampered.json');
+  fs.writeFileSync(p, JSON.stringify(tampered), 'utf8');
+  const res = await runHeadless(['--verify', p], { service });
+  assert.equal(res.exitCode, 1);
+  for (const line of res.output) {
+    assert.equal(/[\u001b\u0000-\u001f\u007f]/.test(line), false, JSON.stringify(line));
+  }
+  assert.ok(res.output.includes('Формат: v2'));
+  assert.equal(res.output.some((l) => l.trim() === 'Проверка пройдена'), false);
+  assert.equal(res.output.at(-1), 'Проверка не пройдена');
+
+  // Ошибка разбора JSON не цитирует содержимое файла.
+  const badJson = path.join(dir, 'bad.json');
+  fs.writeFileSync(badJson, '{"secret":"sk-ant-1234567890" garbage', 'utf8');
+  const r = await runHeadless(['--verify', badJson], { service });
+  assert.equal(r.exitCode, 1);
+  assert.equal(r.output[0], 'Ошибка: не удалось прочитать файл: некорректный JSON');
+});
+
+test('runHeadless --verify: санитизация предупреждений и контрольной суммы', async (t) => {
+  const dir = tmpRoot(t, 'cb-headless-sanitize2-');
+  const file = path.join(dir, 'b.json');
+  fs.writeFileSync(file, '{}', 'utf8');
+  const fake = {
+    openBackup: () => ({
+      ok: true,
+      manifest: { formatVersion: 2, createdAt: '2026-12-18T10:00:00.000Z' },
+      warnings: ['warn \u001b[31m\nПроверка пройдена'],
+      integrity: { present: true, valid: false, expected: 'aaa\nПроверка пройдена', actual: '\u001b[32mbbb' },
+    }),
+  };
+  const res = await runHeadless(['--verify', file], { service: fake });
+  assert.equal(res.exitCode, 1);
+  for (const line of res.output) {
+    assert.equal(/[\u001b\u0000-\u001f\u007f]/.test(line), false, JSON.stringify(line));
+  }
+  assert.ok(res.output.includes('  ожидалось: aaa Проверка пройдена'));
+  assert.ok(res.output.includes('  получено:  bbb'));
+  assert.ok(res.output.some((l) => l.startsWith('Предупреждение: warn')));
+  assert.equal(res.output.some((l) => l.trim() === 'Проверка пройдена'), false);
+  assert.equal(res.output.at(-1), 'Проверка не пройдена');
 });

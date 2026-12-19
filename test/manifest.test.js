@@ -169,3 +169,222 @@ test('validateManifest отклоняет источник маркетплей�
   badPath.marketplaces.push({ name: 'm', source: { source: 'local', path: 'C:\\%APPDATA%\\mk' } });
   assert.match(m.validateManifest(badPath).error, /источник маркетплейса/i);
 });
+
+test('validateManifest: лимиты имён, путей и общее число записей', () => {
+  assert.equal(m.MAX_NAME_LENGTH, 200);
+  assert.equal(m.MAX_COMMAND_NAME_LENGTH, 512);
+  assert.equal(m.MAX_SEGMENT_LENGTH, 255);
+  assert.equal(m.MAX_REL_PATH_LENGTH, 1024);
+  assert.equal(m.MAX_FILES_PER_SKILL, 500);
+  assert.equal(m.MAX_MCP_SERVERS, 1000);
+  assert.equal(m.MAX_JSON_DEPTH, 64);
+
+  const longName = 'a'.repeat(201);
+  const badSkill = validManifest();
+  badSkill.skills[0].name = longName;
+  assert.equal(m.validateManifest(badSkill).ok, false);
+  assert.equal(m.isValidItemName(longName), false);
+  assert.equal(m.isValidItemName('a'.repeat(200)), true);
+
+  const longCmd = validManifest();
+  longCmd.commands = [{ name: 'a'.repeat(513), files: [{ path: 'a'.repeat(513) + '.md', encoding: 'base64', data: b64('x') }] }];
+  assert.match(m.validateManifest(longCmd).error, /Некорректное имя команды/);
+  assert.equal(m.isValidCommandName('a'.repeat(513)), false);
+  assert.equal(m.isValidCommandName('a'.repeat(252)), true);
+  assert.equal(m.isValidCommandName('a'.repeat(253)), false);
+  assert.equal(m.isValidCommandName('a'.repeat(250) + '/' + 'b'.repeat(250)), true);
+
+  const longSeg = validManifest();
+  longSeg.skills[0].files.push({ path: 'a'.repeat(256) + '.txt', encoding: 'base64', data: b64('x') });
+  assert.equal(m.validateManifest(longSeg).ok, false);
+  assert.equal(m.safeRelativePath('a'.repeat(1025)), null);
+
+  const tooManySkills = validManifest();
+  tooManySkills.skills = Array.from({ length: 2001 }, (_, i) => ({
+    name: 'skill-' + i,
+    files: [{ path: 'SKILL.md', encoding: 'base64', data: b64('x') }],
+  }));
+  assert.match(m.validateManifest(tooManySkills).error, /слишком много записей/);
+
+  const tooManyMcp = validManifest();
+  for (let i = 0; i < 1001; i += 1) tooManyMcp.mcpServers['s' + i] = { command: 'x' };
+  assert.match(m.validateManifest(tooManyMcp).error, /слишком много серверов/);
+
+  const bigMcp = validManifest();
+  bigMcp.mcpServers.context7 = { command: 'x', args: ['a'.repeat(m.MAX_MCP_SERVER_BYTES + 1)] };
+  assert.match(m.validateManifest(bigMcp).error, /MCP-сервер/);
+});
+
+test('validateManifest: неизвестные разделы и опасные ключи отклоняются', () => {
+  const unknown = validManifest();
+  unknown.extra = { a: 1 };
+  assert.match(m.validateManifest(unknown).error, /неизвестный раздел/);
+  for (const key of ['__proto__', 'constructor', 'prototype']) {
+    const parsed = JSON.parse(JSON.stringify(validManifest()));
+    const def = {};
+    Object.defineProperty(def, key, { value: { polluted: true }, enumerable: true, configurable: true, writable: true });
+    parsed.mcpServers.context7 = def;
+    assert.equal(m.isValidMcpServerDef(def), false, key);
+    assert.equal(m.validateManifest(parsed).ok, false, key);
+  }
+  assert.equal(m.isValidMcpServerDef({ command: 'npx', args: ['-y', 'pkg'] }), true);
+});
+
+test('validateManifest: вложенный JSON ограничен по глубине и не содержит NaN/функций', () => {
+  let deep = { command: 'x' };
+  let cursor = deep;
+  for (let i = 0; i < 70; i += 1) {
+    cursor.args = [{}];
+    cursor = cursor.args[0];
+  }
+  assert.deepEqual(m.inspectJsonTree(deep), { ok: false, reason: 'depth' });
+  assert.equal(m.isValidMcpServerDef(deep), false);
+  assert.equal(m.inspectJsonTree({ a: [1, { b: 2 }] }).ok, true);
+  assert.equal(m.inspectJsonTree({ a: NaN }).ok, false);
+  assert.equal(m.inspectJsonTree({ a: () => 1 }).ok, false);
+  assert.equal(m.inspectJsonTree({ a: 1n }).ok, false);
+  assert.equal(m.inspectJsonTree({ a: 1 }, { maxNodes: 1 }).ok, false);
+  const deepButValid = (() => {
+    const root = {};
+    let c = root;
+    for (let i = 0; i < 60; i += 1) { c.a = {}; c = c.a; }
+    return root;
+  })();
+  assert.equal(m.inspectJsonTree(deepButValid).ok, true);
+});
+
+test('validateManifest: дубликаты имён и путей без учёта регистра', () => {
+  const dupSkillCase = validManifest();
+  dupSkillCase.skills.push({ name: 'DOCX', files: [{ path: 'SKILL.md', encoding: 'base64', data: b64('x') }] });
+  assert.match(m.validateManifest(dupSkillCase).error, /Повторяющийся скилл/);
+
+  const dupFileCase = validManifest();
+  dupFileCase.skills[0].files.push({ path: 'skill.MD', encoding: 'base64', data: b64('x') });
+  assert.match(m.validateManifest(dupFileCase).error, /Недопустимый путь/);
+
+  const dupMcpCase = validManifest();
+  dupMcpCase.mcpServers.Context7 = { command: 'x' };
+  assert.match(m.validateManifest(dupMcpCase).error, /Повторяющийся MCP-сервер/);
+});
+
+test('validateManifest: скилл без SKILL.md отклоняется', () => {
+  const noSkillMd = validManifest();
+  noSkillMd.skills[0].files = [{ path: 'README.md', encoding: 'base64', data: b64('x') }];
+  assert.match(m.validateManifest(noSkillMd).error, /отсутствует SKILL\.md/);
+});
+
+test('validateManifest: имя команды/агента/стиля привязано к имени файла', () => {
+  for (const section of ['agents', 'commands', 'outputStyles']) {
+    const wrongPath = validManifest();
+    wrongPath[section] = [{ name: 'helper', files: [{ path: 'other.md', encoding: 'base64', data: b64('x') }] }];
+    const res = m.validateManifest(wrongPath);
+    assert.equal(res.ok, false, section);
+    assert.match(res.error, /файл должен называться helper\.md/, section);
+
+    const extraFile = validManifest();
+    extraFile[section] = [
+      { name: 'helper', files: [
+        { path: 'helper.md', encoding: 'base64', data: b64('x') },
+        { path: 'evil.md', encoding: 'base64', data: b64('y') },
+      ] },
+    ];
+    assert.equal(m.validateManifest(extraFile).ok, false, section);
+
+    const good = validManifest();
+    good[section] = [{ name: 'helper', files: [{ path: 'helper.md', encoding: 'base64', data: b64('x') }] }];
+    assert.deepEqual(m.validateManifest(good), { ok: true }, section);
+  }
+});
+
+test('validateManifest: имена с option-like префиксом и зарезервированные отклоняются', () => {
+  for (const bad of ['-x', '--help', 'CON', 'x'.repeat(201), '']) {
+    assert.equal(m.isValidItemName(bad), false, bad);
+    const mm = validManifest();
+    mm.skills[0].name = bad;
+    assert.equal(m.validateManifest(mm).ok, false, bad);
+  }
+  for (const bad of ['-x', '--help', 'CON', 'x'.repeat(513), '', '.', '..', '-', '--']) {
+    assert.equal(m.isValidCommandName(bad), false, bad);
+  }
+  for (const bad of ['a/b', 'a\\b', '.', '..', 'foo bar']) {
+    assert.equal(m.isValidItemName(bad), false, bad);
+  }
+  assert.equal(m.isValidCommandName('foo bar'), true);
+  assert.equal(m.isValidItemName('my-skill_1.2'), true);
+  assert.equal(m.isValidCommandName('ns/helper'), true);
+  assert.equal(m.isValidCommandName('ns/-helper'), true);
+  // v1.2.0 accepted spaces and "&" inside command file names; such backups
+  // must stay restorable (names are only ever used as file paths).
+  assert.equal(m.isValidCommandName('a b/c'), true);
+  assert.equal(m.isValidCommandName('a/b&c'), true);
+  for (const bad of ['-x/y', '--help/x', '../foo', 'foo/..', './x', 'x/.', 'a//b', 'a\\..\\b', 'C:/x', '/abs/x', 'a/b/', 'a/b.', 'a /b']) {
+    assert.equal(m.safeRelativePath(bad), null, bad);
+    assert.equal(m.isValidCommandName(bad), false, bad);
+  }
+  assert.equal(m.isValidCommandName('x/-y'), true);
+  assert.equal(m.isValidCommandName('ns/helper.md'), true);
+  assert.equal(m.isValidCommandName('ns/CON'), false);
+});
+
+test('validateManifest: source маркетплейса repo защищён от option-like значений', () => {
+  for (const repo of ['-x/y', 'x/-y', '--help/x', 'a/b/c', 'a', 'a/b&c', '%PATH%/x', 'a b/c']) {
+    assert.equal(m.isValidMarketplaceSource({ source: 'github', repo }), false, repo);
+  }
+  assert.equal(m.isValidMarketplaceSource({ source: 'github', repo: 'owner/repo_1.2-x' }), true);
+  assert.equal(m.isSafeCliArg('-x'), false);
+  assert.equal(m.isSafeCliArg('a b'), false);
+  assert.equal(m.isSafeCliArg('a"b'), false);
+});
+
+test('validateManifest: projectMcpServers и projectPath плагинов только локальные абсолютные', () => {
+  const ok = validManifest();
+  const proj = process.platform === 'win32' ? 'C:\\Users\\dev\\project' : '/home/dev/project';
+  const otherPlatformPath = process.platform === 'win32' ? '/home/dev/project' : 'C:\\Users\\dev\\project';
+  ok.projectMcpServers = [{ projectPath: proj, source: 'mcp-json', servers: { ctx: { command: 'npx' } } }];
+  assert.deepEqual(m.validateManifest(ok), { ok: true });
+
+  const bad = validManifest();
+  bad.projectMcpServers = [{ projectPath: otherPlatformPath, servers: {} }];
+  assert.match(m.validateManifest(bad).error, /Некорректный путь проекта/);
+
+  for (const p of ['\\\\server\\share\\proj', '\\\\?\\C:\\proj', 'C:relative', 'C:\\a\\..\\b', 'C:\\a\\.\\b', 'C:\\a\\b\\', 'relative/path', '', 'C:\\' + 'a'.repeat(1100)]) {
+    if (process.platform !== 'win32') break;
+    assert.equal(m.isAbsoluteProjectPath(p, 'win32'), false, p);
+  }
+  for (const p of ['//server/share', '/a/../b', '/a/./b', '/a/', 'relative', '']) {
+    assert.equal(m.isAbsoluteProjectPath(p, 'linux'), false, p);
+  }
+  assert.equal(m.isAbsoluteProjectPath('/home/u/proj', 'linux'), true);
+  assert.equal(m.isAbsoluteProjectPath('/', 'linux'), true);
+  assert.equal(m.isAbsoluteProjectPath('C:\\proj', 'win32'), true);
+
+  const badPlugin = validManifest();
+  badPlugin.plugins[0].projectPath = otherPlatformPath;
+  assert.equal(m.validateManifest(badPlugin).ok, false);
+
+  const badSource = validManifest();
+  badSource.projectMcpServers = [{ projectPath: proj, source: 'other', servers: {} }];
+  assert.match(m.validateManifest(badSource).error, /Некорректный источник проектного MCP/);
+
+  const dup = validManifest();
+  dup.projectMcpServers = [
+    { projectPath: proj, source: 'mcp-json', servers: {} },
+    { projectPath: proj, source: 'mcp-json', servers: {} },
+  ];
+  assert.equal(m.validateManifest(dup).ok, false);
+});
+
+test('withIntegrity устойчив к ключу __proto__ и не мутирует исходник', () => {
+  const base = validManifest();
+  const withProto = JSON.parse(JSON.stringify(base));
+  Object.defineProperty(withProto, '__proto__', { value: { polluted: true }, enumerable: true, configurable: true, writable: true });
+  const signed = m.withIntegrity(withProto);
+  assert.equal(Object.getPrototypeOf(signed), Object.prototype);
+  assert.equal(Object.prototype.hasOwnProperty.call(signed, '__proto__'), true);
+  assert.equal(typeof signed.integrity.digest, 'string');
+  assert.equal(signed.integrity.digest, m.computeIntegrity(withProto));
+  assert.equal(base.integrity.digest, m.computeIntegrity(base));
+  assert.equal(JSON.parse(JSON.stringify(signed)).integrity.digest, signed.integrity.digest);
+  const reparsed = m.parseManifest(JSON.stringify(signed));
+  assert.equal(reparsed.ok, false, 'ключ __proto__ в манифесте должен отклоняться');
+});

@@ -7,24 +7,28 @@ contextBridge.exposeInMainWorld('claudeBackup', {
   scan: () => ipcRenderer.invoke('claude-backup:scan'),
   saveBackup: (selection, options) => ipcRenderer.invoke('claude-backup:save', selection, options),
   openBackup: () => ipcRenderer.invoke('claude-backup:open'),
-  openBackupPath: (filePath) => ipcRenderer.invoke('claude-backup:open-path', filePath),
-  unlockBackup: (password) => ipcRenderer.invoke('claude-backup:unlock', password),
-  cancelUnlock: () => ipcRenderer.invoke('claude-backup:cancel-unlock'),
-  previewRestore: (manifest, options) => ipcRenderer.invoke('claude-backup:preview-restore', manifest, options),
-  restore: (manifest, options) => ipcRenderer.invoke('claude-backup:restore', manifest, options),
+  openDroppedFile: (file) => {
+    let filePath = '';
+    try {
+      filePath = webUtils.getPathForFile(file);
+    } catch {
+      filePath = '';
+    }
+    if (typeof filePath !== 'string' || filePath.length === 0) {
+      return Promise.resolve({ ok: false, error: 'Не удалось определить путь к файлу' });
+    }
+    return ipcRenderer.invoke('claude-backup:open-dropped', filePath);
+  },
+  unlockBackup: (id, password) => ipcRenderer.invoke('claude-backup:unlock', id, password),
+  cancelUnlock: (id) => ipcRenderer.invoke('claude-backup:cancel-unlock', id),
+  previewRestore: (id, options) => ipcRenderer.invoke('claude-backup:preview-restore', id, options),
+  restore: (id, options) => ipcRenderer.invoke('claude-backup:restore', id, options),
   cancelRestore: () => ipcRenderer.invoke('claude-backup:cancel-restore'),
   saveReport: (text) => ipcRenderer.invoke('claude-backup:save-report', text),
   copyText: (text) => ipcRenderer.invoke('claude-backup:copy-text', text),
   openExternal: (url) => ipcRenderer.invoke('claude-backup:open-external', url),
   checkUpdates: () => ipcRenderer.invoke('claude-backup:check-updates'),
   getDiagnostics: (clientInfo) => ipcRenderer.invoke('claude-backup:diagnostics', clientInfo),
-  getPathForFile: (file) => {
-    try {
-      return webUtils.getPathForFile(file);
-    } catch {
-      return '';
-    }
-  },
   onProgress: (callback) => {
     const handler = (_event, payload) => callback(payload);
     ipcRenderer.on('claude-backup:progress', handler);

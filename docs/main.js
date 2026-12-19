@@ -153,7 +153,15 @@
 
     function gFocusHeld() {
       var active = document.activeElement;
-      return !!(active && gallery.contains(active) && active !== gpause);
+      if (!active || !gallery.contains(active) || active === gpause) return false;
+      // Только фокус с клавиатуры удерживает карусель. Фокус после клика мышью
+      // (:focus-visible === false) не должен навсегда останавливать автопрокрутку.
+      try {
+        if (typeof active.matches === 'function') return active.matches(':focus-visible');
+      } catch (err) {
+        // старые браузеры без :focus-visible — считаем фокус удержанием
+      }
+      return true;
     }
 
     function gBlocked() {
@@ -223,9 +231,13 @@
     }
 
     gThumbs.forEach(function (thumb, k) {
-      thumb.addEventListener('click', function () {
+      thumb.addEventListener('click', function (event) {
         gRemaining = G_DURATION;
         gShow(k, false);
+        // Клик мышью оставляет фокус на кнопке; снимаем его, чтобы после ухода
+        // курсора автопрокрутка продолжилась. Клавиатурный клик (detail === 0)
+        // сохраняет фокус — он удерживает карусель осознанно.
+        if (event && event.detail > 0) thumb.blur();
       });
       thumb.addEventListener('keydown', function (event) {
         var next = null;

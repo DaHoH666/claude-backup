@@ -174,3 +174,148 @@ test('formatRestoreReport: успешный отчёт, ошибки прове�
   assert.equal(app.formatRestoreReport({ ok: false, error: 'Claude Code CLI не найден' }, now), 'Восстановление не выполнено: Claude Code CLI не найден');
   assert.equal(app.formatRestoreReport(null, now), 'Восстановление не выполнено: неизвестная ошибка');
 });
+
+test('buildIntegrityMessage: бэкап v2 без контрольной суммы и дедупликация предупреждений', () => {
+  const v2 = app.buildIntegrityMessage(
+    {
+      manifest: { formatVersion: 2 },
+      integrity: { present: false, valid: null, expected: null, actual: null },
+      warnings: ['Контрольная сумма отсутствует: целостность файла не подтверждена'],
+    },
+    false
+  );
+  assert.equal(v2.state, 'warn');
+  assert.equal(v2.text, 'Контрольная сумма отсутствует: целостность файла не подтверждена');
+
+  const v1 = app.buildIntegrityMessage(
+    {
+      manifest: { formatVersion: 1 },
+      integrity: { present: false, valid: null, expected: null, actual: null },
+      warnings: ['Контрольная сумма отсутствует (бэкап старого формата) — целостность файла не подтверждена'],
+    },
+    false
+  );
+  assert.equal(v1.state, 'warn');
+  assert.equal(
+    v1.text,
+    'Контрольная сумма отсутствует (бэкап старого формата) — целостность файла не подтверждена'
+  );
+
+  const withExtra = app.buildIntegrityMessage(
+    {
+      manifest: { formatVersion: 2 },
+      integrity: { present: true, valid: false, expected: 'a', actual: 'b' },
+      warnings: [
+        'Контрольная сумма не совпадает: файл мог быть изменён или повреждён',
+        'Версия Claude Code CLI ниже проверенной',
+      ],
+    },
+    true
+  );
+  assert.equal(withExtra.state, 'error');
+  assert.equal((withExtra.text.match(/не совпадает/g) || []).length, 1);
+  assert.ok(withExtra.text.includes('Версия Claude Code CLI ниже проверенной'));
+  assert.ok(withExtra.text.includes('Файл расшифрован паролем'));
+});
+
+test('savedChecked: сохраняет выбор пользователя при повторном сканировании', () => {
+  assert.equal(app.savedChecked(null, 'skills', 'a', true), true);
+  assert.equal(app.savedChecked(null, 'claudeMd', '', false), false);
+
+  const saved = new Map([
+    ['skills\u0000a', false],
+    ['skills\u0000b', true],
+    ['claudeMd\u0000', true],
+    ['other\u0000a', false],
+  ]);
+  assert.equal(app.savedChecked(saved, 'skills', 'a', true), false);
+  assert.equal(app.savedChecked(saved, 'skills', 'b', false), true);
+  assert.equal(app.savedChecked(saved, 'claudeMd', '', false), true);
+  assert.equal(app.savedChecked(saved, 'skills', 'c', true), true);
+  assert.equal(app.savedChecked(saved, 'skills', 'c', false), false);
+  assert.equal(app.savedChecked(saved, 'mcp', 'a', true), true);
+});
+
+test('stripLogControls: удаляет ANSI-последовательности и заменяет управляющие символы', () => {
+  assert.equal(app.stripLogControls('a\u001b[31mred\u001b[0m b'), 'a red  b');
+  assert.equal(app.stripLogControls('line1\nline2\u0000\tend'), 'line1 line2  end');
+  assert.equal(app.stripLogControls('обычный текст'), 'обычный текст');
+  assert.equal(app.stripLogControls(123), '123');
+});
+
+test('formatRestoreReport: имя файла из снимка на момент запуска и без управляющих символов', () => {
+  const now = new Date('2026-12-19T12:00:00.000Z');
+  const report = { ok: true, summary: { ok: 0, skipped: 0, failed: 0 }, items: [], verification: [], warnings: [] };
+  const text = app.formatRestoreReport(report, now, 'backup\u001b[31m evil\u0007.json');
+  const lines = text.split('\n');
+  assert.equal(lines[0], 'Claude Backup — отчёт о восстановлении');
+  assert.equal(lines[2], 'Файл: backup  evil .json');
+  assert.equal(/[\u0000-\u0009\u000b-\u001f\u007f]/.test(text), false);
+
+  const empty = app.formatRestoreReport(report, now, '');
+  assert.equal(empty.includes('Файл:'), false);
+  const omitted = app.formatRestoreReport(report, now);
+  assert.equal(omitted.includes('Файл:'), false);
+});
+
+test('renderer: статическая проверка отсутствия небезопасных DOM-паттернов', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.join(__dirname, '..', 'src', 'renderer');
+  const appSource = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const forbidden = [
+    /\binnerHTML\b/,
+    /\bouterHTML\b/,
+    /\binsertAdjacentHTML\b/,
+    /\bdocument\.write(?:ln)?\b/,
+    /\beval\s*\(/,
+    /\bnew\s+Function\b/,
+    /\bsetTimeout\s*\(\s*['"`]/,
+    /\bsetInterval\s*\(\s*['"`]/,
+    /\bsetAttribute\s*\(\s*['"`]\s*on[a-z]+/i,
+    /\bjavascript\s*:/i,
+  ];
+  for (const re of forbidden) {
+    assert.equal(re.test(appSource), false, `app.js содержит запрещённый паттерн ${re}`);
+    assert.equal(re.test(html), false, `index.html содержит запрещённый паттерн ${re}`);
+  }
+  // Только внешний скрипт с тем же origin, никаких инлайн-скриптов и обработчиков.
+  const scripts = html.match(/<script\b[^>]*>/gi) || [];
+  assert.ok(scripts.length >= 1, 'index.html должен подключать app.js');
+  for (const tag of scripts) {
+    assert.match(tag, /\bsrc="app\.js"/, tag);
+    assert.equal(/\bon[a-z]+\s*=/i.test(tag), false, tag);
+  }
+  assert.equal(/<script\b[^>]*>[^<\s]/i.test(html), false, 'инлайн-скрипты запрещены');
+  const inlineEvent = /<[a-z][^>]*\s+on(?:click|load|error|input|change|submit|keydown|keyup|keypress|mouseover|mouseout|focus|blur|drop|dragover|dragleave)\s*=/i;
+  assert.equal(inlineEvent.test(html), false, 'инлайн-обработчики событий запрещены');
+  // Строгий CSP без unsafe-inline / unsafe-eval и без удалённых источников.
+  const cspMatch = html.match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/i);
+  assert.ok(cspMatch, 'CSP meta обязателен');
+  const csp = cspMatch[1];
+  assert.match(csp, /default-src 'none'/);
+  assert.match(csp, /script-src 'self'/);
+  assert.equal(/unsafe-inline|unsafe-eval|https?:|\*/.test(csp), false, csp);
+  assert.equal(/\sstyle\s*=\s*["']/i.test(html), false, 'инлайн-стили запрещены');
+  assert.equal(/href\s*=\s*["']javascript:/i.test(html), false);
+});
+
+test('настройка «Перезаписывать все существующие скиллы» влияет на план и восстановление (CB-07)', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.join(__dirname, '..', 'src', 'renderer');
+  const appSource = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.match(html, /<span class="check-label">Перезаписывать все существующие скиллы<\/span>/);
+  assert.match(html, /<input type="checkbox" id="opt-overwrite">/);
+  // Изменение чекбокса пересобирает предпросмотр плана.
+  assert.match(appSource, /byId\('opt-overwrite'\)\.addEventListener\('change', \(\) => requestPreview\(\)\)/);
+  // Флаг передаётся и в предпросмотр, и в само восстановление.
+  const uses = appSource.match(/overwriteSkills: byId\('opt-overwrite'\)\.checked === true/g) || [];
+  assert.ok(uses.length >= 2, 'overwriteSkills должен читаться в collectPreviewOptions и collectRestoreOptions');
+  const previewFn = appSource.slice(appSource.indexOf('function collectPreviewOptions'), appSource.indexOf('async function requestPreview'));
+  const restoreFn = appSource.slice(appSource.indexOf('function collectRestoreOptions'), appSource.indexOf('async function onRestore'));
+  assert.match(previewFn, /overwriteSkills: byId\('opt-overwrite'\)\.checked === true/);
+  assert.match(restoreFn, /overwriteSkills: byId\('opt-overwrite'\)\.checked === true/);
+});

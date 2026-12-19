@@ -87,6 +87,32 @@ test('parseManifest распознаёт зашифрованный файл и 
   assert.match(res.error, /зашифрован паролем/);
 });
 
+test('encryptBackupAsync/decryptBackupAsync: асинхронный scrypt даёт совместимый формат', async () => {
+  const plain = '{"format":"claude-backup","formatVersion":2,"данные":"значение"}';
+  const wrapper = await c.encryptBackupAsync(plain, PASSWORD);
+  assert.equal(wrapper.kdf, 'scrypt');
+  assert.equal(wrapper.kdfParams.N, c.SCRYPT_N);
+  assert.equal(c.validateEncryptedBackup(wrapper), null);
+  assert.deepEqual(c.decryptBackup(c.serializeEncryptedBackup(wrapper), PASSWORD), { ok: true, text: plain });
+  assert.deepEqual(await c.decryptBackupAsync(JSON.stringify(wrapper), PASSWORD), { ok: true, text: plain });
+  const wrong = await c.decryptBackupAsync(JSON.stringify(wrapper), 'wrong-password');
+  assert.equal(wrong.ok, false);
+  assert.match(wrong.error, /Неверный пароль/);
+  const sync = c.encryptBackup(plain, PASSWORD);
+  assert.deepEqual(await c.decryptBackupAsync(sync, PASSWORD), { ok: true, text: plain });
+  await assert.rejects(() => c.encryptBackupAsync('x', 'short'), (err) => err.code === 'INVALID_PASSWORD');
+});
+
+test('decryptBackup отклоняет параметры scrypt до вызова KDF с точной причиной', () => {
+  const wrapper = c.encryptBackup('x', PASSWORD);
+  assert.match(c.decryptBackup({ ...wrapper, kdfParams: { ...wrapper.kdfParams, N: 32768 * 32 } }, PASSWORD).error, /неподдерживаемый параметр scrypt N/);
+  assert.match(c.decryptBackup({ ...wrapper, kdfParams: { ...wrapper.kdfParams, r: 16 } }, PASSWORD).error, /неподдерживаемый параметр scrypt r/);
+  assert.match(c.decryptBackup({ ...wrapper, kdfParams: { ...wrapper.kdfParams, p: 2 } }, PASSWORD).error, /неподдерживаемый параметр scrypt p/);
+  assert.match(c.decryptBackup({ ...wrapper, kdfParams: { ...wrapper.kdfParams, N: '32768' } }, PASSWORD).error, /неподдерживаемый параметр scrypt N/);
+  assert.match(c.decryptBackup({ ...wrapper, ciphertext: 'AAAA' }, PASSWORD).error, /Неверный пароль или файл повреждён/);
+  assert.match(c.decryptBackup('x'.repeat(100), PASSWORD).error, /Не удалось прочитать/);
+});
+
 test('сервис: createBackupText с паролем, openBackup и unlockBackup', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cb-crypto-svc-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -113,11 +139,11 @@ test('сервис: createBackupText с паролем, openBackup и unlockBack
   assert.equal(opened.ok, false);
   assert.equal(opened.encrypted, true);
 
-  const wrong = service.unlockBackup(enc.text, 'nope-nope-nope');
+  const wrong = await service.unlockBackup(enc.text, 'nope-nope-nope');
   assert.equal(wrong.ok, false);
   assert.match(wrong.error, /Неверный пароль/);
 
-  const right = service.unlockBackup(enc.text, PASSWORD);
+  const right = await service.unlockBackup(enc.text, PASSWORD);
   assert.equal(right.ok, true);
   assert.equal(right.manifest.formatVersion, 2);
   assert.equal(right.manifest.skills[0].name, 'docx');

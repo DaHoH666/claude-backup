@@ -174,7 +174,8 @@ test('validateManifest v2 проверяет имена команд, агент
   }
   assert.match(validateManifest(baseObj({ agents: [{ name: 'bad name', files: file }] })).error, /Некорректное имя агента/);
   assert.match(validateManifest(baseObj({ outputStyles: [{ name: 'x/y', files: file }] })).error, /Некорректное имя стиля вывода/);
-  assert.match(validateManifest(baseObj({ agents: [{ name: 'dup', files: file }, { name: 'dup', files: file }] })).error, /Повторяющийся элемент/);
+  const dupFile = [{ path: 'dup.md', encoding: 'base64', data: 'eA==' }];
+  assert.match(validateManifest(baseObj({ agents: [{ name: 'dup', files: dupFile }, { name: 'dup', files: dupFile }] })).error, /Повторяющийся элемент/);
 
   assert.equal(
     validateManifest(baseObj({ claudeMd: { personal: true, files: [{ path: 'CLAUDE.md', encoding: 'base64', data: 'eA==' }] } })).ok,
@@ -190,7 +191,13 @@ test('validateManifest v2 проверяет имена команд, агент
     projectMcpServers: [{ projectPath: 'C:\\proj', source: 'claude-json', servers: { pm: { command: 'node' } } }],
   };
   assert.equal(validateManifest(baseObj(goodProject)).ok, true);
-  assert.equal(validateManifest(baseObj({ projectMcpServers: [{ projectPath: '/home/u/proj', servers: {} }] })).ok, true);
+  const posixProject = validateManifest(baseObj({ projectMcpServers: [{ projectPath: '/home/u/proj', servers: {} }] }));
+  if (process.platform === 'win32') {
+    assert.equal(posixProject.ok, false);
+    assert.match(posixProject.error, /Некорректный путь проекта/);
+  } else {
+    assert.equal(posixProject.ok, true);
+  }
   assert.match(validateManifest(baseObj({ projectMcpServers: [{ projectPath: 'relative/proj', servers: {} }] })).error, /Некорректный путь проекта/);
   assert.match(validateManifest(baseObj({ projectMcpServers: [{ projectPath: 'C:\\proj', source: 'evil', servers: {} }] })).error, /Некорректный источник проектного MCP/);
   assert.match(validateManifest(baseObj({ projectMcpServers: [{ projectPath: 'C:\\proj', servers: { 'bad name': {} } }] })).error, /Некорректный MCP-сервер/);
@@ -281,8 +288,15 @@ test('scanClaude пропускает симлинки в новых разде�
   assert.ok(inv.warnings.includes('Агент link.md: пропущен симлинк link.md'));
   assert.ok(inv.warnings.includes('Команда link.md: пропущен симлинк'));
   assert.ok(inv.warnings.includes('CLAUDE.md: пропущен симлинк'));
+});
 
+test('scanClaude не падает без каталогов и файлов настроек', (t) => {
+  const root = tmpRoot(t, 'cb-scan-missing-');
   const empty = scanClaude(path.join(root, 'no-such-dir'), { claudeJsonPath: path.join(root, 'none.json') });
+  assert.deepEqual(empty.skills, []);
+  assert.deepEqual(empty.plugins, []);
+  assert.deepEqual(empty.marketplaces, []);
+  assert.deepEqual(empty.mcpServers, {});
   assert.deepEqual(empty.agents, []);
   assert.deepEqual(empty.commands, []);
   assert.deepEqual(empty.outputStyles, []);
@@ -678,7 +692,13 @@ test('previewRestore не раскрывает содержимое файлов
   assert.equal(byKey['mcp:ctx'].status, 'install');
   assert.equal(byKey['mcp:ctx'].kind, 'mcp');
   const serialized = JSON.stringify(res.steps);
-  for (const secret of ['b64(\'# docx\')', 'b64(\'# reviewer\')', 'b64(\'# commit\')', 'b64(\'# concise\')', 'b64(\'# global rules\')', 'ctx.example', 'stdin', 'args', 'files', 'data']) {
+  const secrets = [
+    b64('# docx'), b64('# reviewer'), b64('# commit'), b64('# concise'), b64('# global rules'),
+    '# docx', '# reviewer', '# commit', '# concise', '# global rules',
+    'ctx.example', 'https://ctx.example/mcp', 'pm.js', 'pj.js',
+    'stdin', '"args"', '"files"', '"data"', '"command"', 'base64',
+  ];
+  for (const secret of secrets) {
     assert.equal(serialized.includes(secret), false, secret);
   }
 

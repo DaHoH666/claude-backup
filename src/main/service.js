@@ -1,15 +1,21 @@
 'use strict';
 
 const { scanClaude } = require('./scanner');
-const { createManifest, serializeManifest, parseManifest, validateManifest } = require('./manifest');
+const { createManifest, serializeManifest, parseManifest, validateManifest, MAX_BACKUP_BYTES } = require('./manifest');
 const { planRestore, executePlan } = require('./restorer');
-const { encryptBackup, serializeEncryptedBackup, decryptBackup, validatePassword } = require('./crypto');
+const { encryptBackupAsync, serializeEncryptedBackup, decryptBackupAsync, validatePassword } = require('./crypto');
 
-function normalizeStringList(value, maxItems = 500) {
+// Restore keys are composed from validated names and project paths, so the
+// limits are well above anything a valid manifest can produce; nothing a user
+// can tick in the UI is ever dropped.
+const MAX_RESTORE_KEY_ITEMS = 20000;
+const MAX_RESTORE_KEY_LENGTH = 2048;
+
+function normalizeStringList(value, maxItems = MAX_RESTORE_KEY_ITEMS, maxLength = MAX_RESTORE_KEY_LENGTH) {
   if (!Array.isArray(value)) return [];
   const out = [];
   for (const item of value.slice(0, maxItems)) {
-    if (typeof item === 'string' && item.length > 0 && item.length <= 600) out.push(item);
+    if (typeof item === 'string' && item.length > 0 && item.length <= maxLength) out.push(item);
   }
   return out;
 }
@@ -36,6 +42,14 @@ function publicStep(step) {
   }
   if (step.action === 'run' && step.op) out.kind = step.op === 'mcp-add' || step.op === 'mcp-replace' ? 'mcp' : step.op === 'mcp-add-project' ? 'project-mcp' : 'cli';
   return out;
+}
+
+function backupTooLargeError(size) {
+  const err = new Error(
+    'Бэкап слишком большой: файл ' + size + ' байт превышает лимит ' + MAX_BACKUP_BYTES + ' байт'
+  );
+  err.code = 'BACKUP_TOO_LARGE';
+  return err;
 }
 
 function createService(options) {
@@ -74,6 +88,8 @@ function createService(options) {
       throw new Error(check.error);
     }
     const plain = serializeManifest(manifest);
+    const plainBytes = Buffer.byteLength(plain, 'utf8');
+    if (plainBytes > MAX_BACKUP_BYTES) throw backupTooLargeError(plainBytes);
     const password = opts && typeof opts.password === 'string' && opts.password !== '' ? opts.password : null;
     if (password !== null) {
       const pwdError = validatePassword(password);
@@ -82,9 +98,12 @@ function createService(options) {
         err.code = 'INVALID_PASSWORD';
         throw err;
       }
-      const wrapper = encryptBackup(plain, password);
+      const wrapper = await encryptBackupAsync(plain, password);
+      const text = serializeEncryptedBackup(wrapper);
+      const textBytes = Buffer.byteLength(text, 'utf8');
+      if (textBytes > MAX_BACKUP_BYTES) throw backupTooLargeError(textBytes);
       return {
-        text: serializeEncryptedBackup(wrapper),
+        text,
         fileName: 'claude-backup-' + current.toISOString().slice(0, 10) + '.json',
         encrypted: true,
       };
@@ -100,8 +119,8 @@ function createService(options) {
     return parseManifest(text);
   }
 
-  function unlockBackup(text, password) {
-    const dec = decryptBackup(text, password);
+  async function unlockBackup(text, password) {
+    const dec = await decryptBackupAsync(text, password);
     if (!dec.ok) return { ok: false, ...(dec.code ? { code: dec.code } : {}), error: dec.error };
     return parseManifest(dec.text);
   }
@@ -160,4 +179,4 @@ function createService(options) {
   return { scan, detectCli, createBackupText, openBackup, unlockBackup, previewRestore, restore };
 }
 
-module.exports = { createService, normalizeRestoreOptions };
+module.exports = { createService, normalizeRestoreOptions, MAX_RESTORE_KEY_ITEMS, MAX_RESTORE_KEY_LENGTH };

@@ -1,11 +1,14 @@
 {
   "name": "claude-backup",
   "productName": "Claude Backup",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Бэкап и восстановление скиллов и плагинов Claude Code",
   "main": "src/main/main.js",
   "author": "DaHoH666",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "private": true,
   "scripts": {
     "start": "electron .",

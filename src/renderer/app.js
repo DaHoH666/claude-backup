@@ -3,6 +3,7 @@
 (function () {
   let cliOk = false;
   let inventory = null;
+  let openedId = null;
   let currentManifest = null;
   let currentFileName = '';
   let appInfo = null;
@@ -11,9 +12,16 @@
   let restoring = false;
   let dragDepth = 0;
   let previewSeq = 0;
+  let previewing = false;
+  let planReady = false;
+  let openSeq = 0;
+  let unlockSeq = 0;
+  let pendingUnlockId = null;
   let integrityState = { state: '', text: '' };
   let planWarnings = [];
   let lastError = null;
+  const overwriteChecks = new Map();
+  const replaceChecks = new Map();
   const stepLabels = new Map();
 
   const byId = (id) => document.getElementById(id);
@@ -32,17 +40,23 @@
     el.textContent = text;
   }
 
+  function stripLogControls(value) {
+    return String(value)
+      .replace(/\u001b\[[0-9;?]*[ -/]*[@-~]/g, ' ')
+      .replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
+  }
+
   function rememberError(err, route) {
     if (!err) return;
     if (typeof err === 'object') {
       lastError = {
-        code: typeof err.code === 'string' ? err.code : 'ERROR',
+        code: typeof err.code === 'string' ? stripLogControls(err.code).trim().slice(0, 80) : 'ERROR',
         status: Number.isInteger(err.status) ? err.status : null,
         route: route || 'renderer',
-        message: err.message || err.error || String(err),
+        message: stripLogControls(err.message || err.error || String(err)).slice(0, 300),
       };
     } else {
-      lastError = { code: 'ERROR', route: route || 'renderer', message: String(err) };
+      lastError = { code: 'ERROR', route: route || 'renderer', message: stripLogControls(err).slice(0, 300) };
     }
   }
 
@@ -141,7 +155,7 @@
   }
 
   function updateRestoreButton() {
-    byId('btn-restore').disabled = !(cliOk && currentManifest) || restoring;
+    byId('btn-restore').disabled = !(cliOk && currentManifest && openedId && planReady) || restoring || previewing;
   }
 
   async function refreshCli() {
@@ -251,7 +265,22 @@
     if (typeof group._register === 'function') group._register(box);
   }
 
-  function renderBackupGroups(inv) {
+  function savedChecked(saved, kind, name, fallback) {
+    if (!saved) return fallback;
+    const key = kind + '\u0000' + name;
+    return saved.has(key) ? saved.get(key) === true : fallback;
+  }
+
+  function snapshotBackupChecks() {
+    const map = new Map();
+    if (typeof document === 'undefined') return map;
+    for (const box of document.querySelectorAll('#backup-groups input[type="checkbox"]')) {
+      map.set(box.dataset.kind + '\u0000' + box.dataset.name, box.checked === true);
+    }
+    return map;
+  }
+
+  function renderBackupGroups(inv, saved) {
     const container = byId('backup-groups');
     container.replaceChildren();
     const skills = Array.isArray(inv && inv.skills) ? inv.skills : [];
@@ -270,7 +299,7 @@
     if (skills.length > 0) {
       const group = createSelectableGroup('Отдельные скиллы (' + skills.length + ')');
       for (const skill of skills) {
-        const { item, box, label } = createCheckItem('skill', skill.name);
+        const { item, box, label } = createCheckItem('skill', skill.name, savedChecked(saved, 'skill', skill.name, true));
         const count = Array.isArray(skill.files) ? skill.files.length : 0;
         label.textContent = skill.name + ' · файлов: ' + count;
         addGroupItem(group, item);
@@ -282,7 +311,7 @@
     if (plugins.length > 0) {
       const group = createSelectableGroup('Плагины (' + plugins.length + ')');
       for (const plugin of plugins) {
-        const { item, label } = createCheckItem('plugin', plugin.id);
+        const { item, label } = createCheckItem('plugin', plugin.id, savedChecked(saved, 'plugin', plugin.id, true));
         label.textContent = plugin.id;
         item.appendChild(
           plugin.scope === 'user'
@@ -298,7 +327,7 @@
     if (mcpEntries.length > 0) {
       const group = createSelectableGroup('MCP-серверы (' + mcpEntries.length + ')');
       for (const [name, def] of mcpEntries) {
-        const { item, label } = createCheckItem('mcp', name);
+        const { item, label } = createCheckItem('mcp', name, savedChecked(saved, 'mcp', name, true));
         let text = name;
         if (def && typeof def === 'object') {
           const detail = [];
@@ -319,7 +348,7 @@
     if (agents.length > 0) {
       const group = createSelectableGroup('Агенты (' + agents.length + ')');
       for (const agent of agents) {
-        const { item, label } = createCheckItem('agent', agent.name);
+        const { item, label } = createCheckItem('agent', agent.name, savedChecked(saved, 'agent', agent.name, true));
         label.textContent = agent.name + '.md';
         addGroupItem(group, item);
       }
@@ -329,7 +358,7 @@
     if (commands.length > 0) {
       const group = createSelectableGroup('Команды (' + commands.length + ')');
       for (const cmd of commands) {
-        const { item, label } = createCheckItem('command', cmd.name);
+        const { item, label } = createCheckItem('command', cmd.name, savedChecked(saved, 'command', cmd.name, true));
         label.textContent = '/' + cmd.name;
         addGroupItem(group, item);
       }
@@ -339,7 +368,7 @@
     if (outputStyles.length > 0) {
       const group = createSelectableGroup('Стили вывода (' + outputStyles.length + ')');
       for (const style of outputStyles) {
-        const { item, label } = createCheckItem('outputStyle', style.name);
+        const { item, label } = createCheckItem('outputStyle', style.name, savedChecked(saved, 'outputStyle', style.name, true));
         label.textContent = style.name;
         addGroupItem(group, item);
       }
@@ -348,7 +377,7 @@
 
     if (claudeMd) {
       const group = createSelectableGroup('Глобальный CLAUDE.md (1)');
-      const { item, label } = createCheckItem('claudeMd', 'CLAUDE.md', false);
+      const { item, label } = createCheckItem('claudeMd', 'CLAUDE.md', savedChecked(saved, 'claudeMd', 'CLAUDE.md', false));
       label.textContent = 'CLAUDE.md';
       item.appendChild(createBadge('может содержать личное', 'badge-project'));
       addGroupItem(group, item);
@@ -368,7 +397,7 @@
       }
       const group = createSelectableGroup('Проектные MCP-серверы (' + byProject.size + ')');
       for (const [projectPath, entries] of byProject) {
-        const { item, label } = createCheckItem('projectMcp', projectPath);
+        const { item, label } = createCheckItem('projectMcp', projectPath, savedChecked(saved, 'projectMcp', projectPath, true));
         const parts = [];
         for (const entry of entries) {
           const sourceLabel = entry.source === 'mcp-json' ? '.mcp.json' : 'local';
@@ -388,6 +417,7 @@
   }
 
   async function loadBackup() {
+    const saved = inventory ? snapshotBackupChecks() : null;
     let inv;
     try {
       inv = await window.claudeBackup.scan();
@@ -402,7 +432,7 @@
       return;
     }
     inventory = inv;
-    renderBackupGroups(inv);
+    renderBackupGroups(inv, saved);
     renderBackupWarnings(byId('backup-result'), inv && inv.warnings);
   }
 
@@ -493,11 +523,21 @@
       }
     } else {
       state = 'warn';
-      lines.push('Контрольная сумма отсутствует (бэкап старого формата) — целостность файла не подтверждена');
+      const version =
+        opened && opened.manifest && Number.isInteger(opened.manifest.formatVersion)
+          ? opened.manifest.formatVersion
+          : null;
+      if (version !== null && version >= 2) {
+        lines.push('Контрольная сумма отсутствует: целостность файла не подтверждена');
+      } else {
+        lines.push('Контрольная сумма отсутствует (бэкап старого формата) — целостность файла не подтверждена');
+      }
     }
     for (const w of warnings) {
-      if (/Контрольная сумма не совпадает/.test(w)) continue;
-      lines.push(String(w));
+      const text = String(w);
+      if (/Контрольная сумма не совпадает/.test(text)) continue;
+      if (/Контрольная сумма отсутствует/.test(text)) continue;
+      lines.push(text);
       if (state === 'ok') state = 'warn';
     }
     if (encrypted) lines.push('Файл расшифрован паролем');
@@ -592,7 +632,7 @@
     return 'Прочее';
   }
 
-  function createInlineCheckbox(role, key, labelText, name) {
+  function createInlineCheckbox(role, key, labelText, name, stateMap) {
     const wrap = document.createElement('label');
     wrap.className = 'checkbox inline-checkbox';
     const box = document.createElement('input');
@@ -600,6 +640,10 @@
     box.dataset.role = role;
     box.dataset.key = key;
     if (name !== undefined) box.dataset.name = name;
+    if (stateMap && stateMap.has(key)) box.checked = stateMap.get(key) === true;
+    if (stateMap) {
+      box.addEventListener('change', () => stateMap.set(key, box.checked === true));
+    }
     const check = document.createElement('span');
     check.className = 'check-box';
     check.setAttribute('aria-hidden', 'true');
@@ -651,9 +695,9 @@
         item.appendChild(label);
         item.appendChild(createBadge(meta.text, meta.cls));
         if (step.status === 'skip' && step.exists && step.overwritable) {
-          item.appendChild(createInlineCheckbox('overwrite', step.key, 'Заменить'));
+          item.appendChild(createInlineCheckbox('overwrite', step.key, 'Заменить', undefined, overwriteChecks));
         } else if (step.status === 'conflict' && step.replaceable) {
-          item.appendChild(createInlineCheckbox('replace-mcp', step.key, 'Заменить MCP-сервер', step.name || ''));
+          item.appendChild(createInlineCheckbox('replace-mcp', step.key, 'Заменить MCP-сервер', step.name || '', replaceChecks));
         }
         group.appendChild(item);
       }
@@ -662,68 +706,118 @@
     updateRestoreButton();
   }
 
+  function collectPreviewOptions() {
+    return {
+      overwriteSkills: byId('opt-overwrite').checked === true,
+      restoreProjectMcp: byId('opt-project-mcp').checked === true,
+    };
+  }
+
   async function requestPreview() {
-    if (!currentManifest) {
+    if (restoring) return;
+    if (!currentManifest || !openedId) {
+      previewing = false;
+      planReady = false;
       renderPlan([], []);
+      updateRestoreButton();
       return;
     }
     const seq = ++previewSeq;
+    previewing = true;
+    planReady = false;
+    updateRestoreButton();
     let res;
     try {
-      res = await window.claudeBackup.previewRestore(currentManifest, {
-        restoreProjectMcp: byId('opt-project-mcp').checked,
-      });
+      res = await window.claudeBackup.previewRestore(openedId, collectPreviewOptions());
     } catch (err) {
       if (seq !== previewSeq) return;
       res = { ok: false, error: err && err.message ? err.message : String(err) };
     }
     if (seq !== previewSeq) return;
+    previewing = false;
     if (!res || !res.ok) {
       planWarnings = [];
+      planReady = false;
       renderIntegrity();
       const listEl = byId('restore-list');
       listEl.replaceChildren();
-      setSummary(byId('restore-summary'), 'error', (res && res.error) || 'Не удалось построить план восстановления');
+      if (res && res.code === 'STALE_BACKUP') {
+        openedId = null;
+        currentManifest = null;
+        setSummary(
+          byId('restore-summary'),
+          'error',
+          res.error || 'Открытый бэкап устарел — откройте файл заново'
+        );
+      } else {
+        setSummary(byId('restore-summary'), 'error', (res && res.error) || 'Не удалось построить план восстановления');
+      }
       rememberError(res || { code: 'PREVIEW_FAILED', message: 'Не удалось построить план восстановления' }, 'preview');
-      currentManifest = null;
       updateRestoreButton();
       return;
     }
+    planReady = true;
     renderPlan(res.steps, res.warnings);
   }
 
-  function resetRestoreState() {
+  function clearOpenedBackup() {
+    openedId = null;
     currentManifest = null;
     currentFileName = '';
-    integrityState = { state: '', text: '' };
-    planWarnings = [];
+    planReady = false;
+    previewing = false;
     previewSeq += 1;
+    planWarnings = [];
+    overwriteChecks.clear();
+    replaceChecks.clear();
     byId('restore-list').replaceChildren();
+    renderIntegrity();
+  }
+
+  function resetRestoreState() {
+    clearOpenedBackup();
+    currentFileName = '';
+    integrityState = { state: '', text: '' };
     byId('restore-log').textContent = '';
     setResult(byId('restore-report'), '', '');
     setResult(byId('restore-integrity'), '', '');
+    setSummary(byId('restore-summary'), '', '');
     byId('report-actions').classList.add('hidden');
     setResult(byId('report-status'), '', '');
+    byId('btn-cancel').classList.add('hidden');
+    byId('opt-project-mcp').checked = false;
+    byId('opt-overwrite').checked = false;
     reportText = '';
     updateRestoreButton();
   }
 
   function acceptOpenedBackup(res, encrypted) {
+    openedId = typeof res.id === 'string' && res.id ? res.id : null;
     currentManifest = res.manifest;
     currentFileName = res.fileName || '';
     integrityState = buildIntegrityMessage(res, encrypted);
+    planWarnings = [];
+    overwriteChecks.clear();
+    replaceChecks.clear();
+    planReady = false;
     reportText = '';
     byId('report-actions').classList.add('hidden');
     setResult(byId('report-status'), '', '');
     setResult(byId('restore-report'), '', '');
     byId('restore-log').textContent = '';
+    byId('btn-cancel').classList.add('hidden');
+    byId('restore-list').replaceChildren();
+    renderIntegrity();
     renderRestorePreview(res.manifest, currentFileName);
+    updateRestoreButton();
     requestPreview();
   }
 
   function openUnlockDialog(res) {
     switchTab('restore');
     resetRestoreState();
+    unlockSeq += 1;
+    pendingUnlockId = typeof res.unlockId === 'string' && res.unlockId ? res.unlockId : null;
     byId('unlock-file').textContent =
       'Файл «' + (res.fileName || 'бэкапа') + '» зашифрован паролем. Введите пароль, чтобы открыть его.';
     const input = byId('unlock-password');
@@ -735,9 +829,12 @@
   }
 
   function closeUnlockDialog() {
+    unlockSeq += 1;
+    pendingUnlockId = null;
     byId('unlock-overlay').classList.add('hidden');
     byId('unlock-password').value = '';
     setResult(byId('unlock-error'), '', '');
+    byId('btn-unlock').disabled = false;
   }
 
   async function onUnlock() {
@@ -745,14 +842,26 @@
     const input = byId('unlock-password');
     const errorEl = byId('unlock-error');
     const password = input.value;
+    const id = pendingUnlockId;
+    if (!id) {
+      setResult(errorEl, 'error', 'Открытие устарело — откройте файл заново');
+      return;
+    }
     if (!password) {
       setResult(errorEl, 'error', 'Введите пароль');
       return;
     }
+    const seq = ++unlockSeq;
     btn.disabled = true;
     try {
-      const res = await window.claudeBackup.unlockBackup(password);
+      const res = await window.claudeBackup.unlockBackup(id, password);
+      if (seq !== unlockSeq || pendingUnlockId !== id) return;
       if (!res || !res.ok) {
+        if (res && (res.code === 'UNLOCK_STALE' || res.code === 'UNLOCK_CANCELLED')) {
+          closeUnlockDialog();
+          handleOpenError(res.error || 'Открытие устарело — откройте файл заново');
+          return;
+        }
         setResult(errorEl, 'error', (res && res.error) || 'Не удалось расшифровать файл');
         input.value = '';
         if (typeof input.focus === 'function') input.focus();
@@ -762,17 +871,20 @@
       closeUnlockDialog();
       acceptOpenedBackup(res, true);
     } catch (err) {
+      if (seq !== unlockSeq || pendingUnlockId !== id) return;
       setResult(errorEl, 'error', err && err.message ? err.message : String(err));
     } finally {
-      btn.disabled = false;
+      if (seq === unlockSeq) btn.disabled = false;
     }
   }
 
   function cancelUnlock() {
+    const id = pendingUnlockId;
     closeUnlockDialog();
-    if (window.claudeBackup.cancelUnlock) {
+    if (id && window.claudeBackup.cancelUnlock) {
       try {
-        window.claudeBackup.cancelUnlock();
+        const pending = window.claudeBackup.cancelUnlock(id);
+        if (pending && typeof pending.catch === 'function') pending.catch(() => {});
       } catch {
         // ignore
       }
@@ -792,6 +904,7 @@
       openUnlockDialog(res);
       return;
     }
+    if (!byId('unlock-overlay').classList.contains('hidden')) closeUnlockDialog();
     if (!res.ok) {
       handleOpenError(res.error);
       return;
@@ -801,27 +914,33 @@
 
   async function onOpen() {
     const btn = byId('btn-open');
+    const seq = ++openSeq;
     btn.disabled = true;
     try {
       const res = await window.claudeBackup.openBackup();
+      if (seq !== openSeq) return;
       handleOpenResult(res, false);
     } catch (err) {
+      if (seq !== openSeq) return;
       handleOpenError(err && err.message ? err.message : String(err));
     } finally {
-      btn.disabled = false;
+      if (seq === openSeq) btn.disabled = restoring;
     }
   }
 
-  async function onOpenPath(filePath) {
+  async function onOpenDroppedFile(file) {
     if (restoring) return;
     switchTab('restore');
+    const seq = ++openSeq;
     let res;
     try {
-      res = await window.claudeBackup.openBackupPath(filePath);
+      res = await window.claudeBackup.openDroppedFile(file);
     } catch (err) {
+      if (seq !== openSeq) return;
       handleOpenError(err && err.message ? err.message : String(err));
       return;
     }
+    if (seq !== openSeq) return;
     handleOpenResult(res, true);
   }
 
@@ -856,7 +975,7 @@
     }
   }
 
-  function formatRestoreReport(report, now) {
+  function formatRestoreReport(report, now, fileName) {
     if (!report || (report.ok === false && report.error)) {
       return 'Восстановление не выполнено: ' + ((report && report.error) || 'неизвестная ошибка');
     }
@@ -865,7 +984,8 @@
     lines.push('Claude Backup — отчёт о восстановлении');
     const date = now instanceof Date ? now : new Date();
     lines.push('Дата: ' + date.toLocaleString('ru-RU'));
-    if (currentFileName) lines.push('Файл: ' + currentFileName);
+    const shownFileName = typeof fileName === 'string' ? fileName : currentFileName;
+    if (shownFileName) lines.push('Файл: ' + stripLogControls(shownFileName));
     lines.push(
       'Восстановлено: ' + (summary.ok || 0) +
         ' · Пропущено: ' + (summary.skipped || 0) +
@@ -904,10 +1024,10 @@
     return lines.join('\n');
   }
 
-  function renderRestoreReport(reportEl, report) {
+  function renderRestoreReport(reportEl, report, fileName) {
     if (!report || (report.ok === false && report.error)) {
       setResult(reportEl, 'error', (report && report.error) || 'Не удалось выполнить восстановление');
-      reportText = formatRestoreReport(report);
+      reportText = formatRestoreReport(report, undefined, fileName);
       if (report && report.error) rememberError({ code: 'RESTORE_FAILED', message: report.error }, 'restore');
       return;
     }
@@ -915,7 +1035,7 @@
     const failedChecks = Array.isArray(report.verification)
       ? report.verification.filter((v) => v && v.ok === false)
       : [];
-    reportText = formatRestoreReport(report);
+    reportText = formatRestoreReport(report, undefined, fileName);
     const healthy = !report.cancelled && (summary.failed || 0) === 0 && failedChecks.length === 0 && report.ok !== false;
     const state = healthy ? 'ok' : report.cancelled ? 'warn' : 'error';
     setResult(reportEl, state, reportText);
@@ -931,32 +1051,24 @@
       if (box.dataset.key) replaceMcpKeys.push(box.dataset.key);
     }
     return {
-      overwriteSkills: byId('opt-overwrite').checked,
+      overwriteSkills: byId('opt-overwrite').checked === true,
       overwriteKeys,
       replaceMcpKeys,
-      restoreProjectMcp: byId('opt-project-mcp').checked,
+      restoreProjectMcp: byId('opt-project-mcp').checked === true,
     };
   }
 
   async function onRestore() {
-    if (!currentManifest || !cliOk || restoring) return;
+    if (!currentManifest || !openedId || !cliOk || restoring) return;
+    if (previewing || !planReady) return;
     const restoreBtn = byId('btn-restore');
     const openBtn = byId('btn-open');
     const cancelBtn = byId('btn-cancel');
     const logEl = byId('restore-log');
     const reportEl = byId('restore-report');
+    const id = openedId;
+    const fileNameSnapshot = currentFileName;
     const options = collectRestoreOptions();
-    if (options.replaceMcpKeys.length > 0) {
-      const names = [];
-      for (const box of document.querySelectorAll('#restore-list input[data-role="replace-mcp"]:checked')) {
-        names.push(box.dataset.name || String(box.dataset.key || '').replace(/^mcp:/, ''));
-      }
-      const ok = window.confirm(
-        'Заменить MCP-серверы: ' + names.join(', ') + '?\n\n' +
-        'Текущие определения будут удалены командой «claude mcp remove» и заменены определениями из бэкапа.'
-      );
-      if (!ok) return;
-    }
     restoring = true;
     restoreBtn.disabled = true;
     openBtn.disabled = true;
@@ -971,13 +1083,18 @@
     let off = null;
     try {
       off = window.claudeBackup.onProgress((ev) => appendEvent(ev));
-      const report = await window.claudeBackup.restore(currentManifest, options);
+      const report = await window.claudeBackup.restore(id, options);
       if (off) {
         off();
         off = null;
       }
-      renderRestoreReport(reportEl, report);
-      if (reportText) byId('report-actions').classList.remove('hidden');
+      if (report && report.canceled && !report.items) {
+        reportText = '';
+        setResult(reportEl, '', '');
+      } else {
+        renderRestoreReport(reportEl, report, fileNameSnapshot);
+        if (reportText) byId('report-actions').classList.remove('hidden');
+      }
     } catch (err) {
       if (off) {
         off();
@@ -996,6 +1113,8 @@
       restoring = false;
       openBtn.disabled = false;
       cancelBtn.classList.add('hidden');
+      overwriteChecks.clear();
+      replaceChecks.clear();
       updateRestoreButton();
       loadBackup();
       requestPreview();
@@ -1105,7 +1224,6 @@
     btn.disabled = true;
     try {
       const res = await window.claudeBackup.getDiagnostics({
-        manifestVersion: currentManifest ? currentManifest.formatVersion : null,
         lastError,
       });
       if (!res || !res.ok) {
@@ -1162,18 +1280,7 @@
       if (restoring) return;
       const files = event.dataTransfer && event.dataTransfer.files;
       if (!files || files.length === 0) return;
-      const file = files[0];
-      let filePath = '';
-      try {
-        filePath = window.claudeBackup.getPathForFile(file);
-      } catch {
-        filePath = '';
-      }
-      if (!filePath) {
-        handleOpenError('Не удалось определить путь к файлу');
-        return;
-      }
-      onOpenPath(filePath);
+      onOpenDroppedFile(files[0]);
     });
   }
 
@@ -1218,6 +1325,7 @@
       }
     });
     byId('opt-project-mcp').addEventListener('change', () => requestPreview());
+    byId('opt-overwrite').addEventListener('change', () => requestPreview());
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
       if (!byId('about-overlay').classList.contains('hidden')) closeAbout();
@@ -1240,6 +1348,8 @@
       previewStatusMeta,
       buildIntegrityMessage,
       validateEncryptForm,
+      savedChecked,
+      stripLogControls,
     };
   }
   if (typeof document !== 'undefined') {

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { scanClaude } = require('../src/main/scanner');
+const { scanClaude, readFileLimited } = require('../src/main/scanner');
 
 function tmp(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-backup-scan-'));
@@ -14,6 +14,19 @@ function tmp(t) {
 function write(file, content) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, content);
+}
+function makeLink(target, link, type) {
+  try {
+    fs.symlinkSync(target, link, type);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function scanFile(file, maxBytes) {
+  const r = readFileLimited(file, maxBytes);
+  if (r.ok) return { ok: true, size: r.buffer.length };
+  return { ok: false, kind: r.kind };
 }
 
 test('пустая папка .claude — пустой инвентарь без ошибок', (t) => {
@@ -137,15 +150,78 @@ test('симлинк в папке скилла пропускается с пр
   const claudeDir = path.join(tmp(t), '.claude');
   write(path.join(claudeDir, 'skills', 's', 'SKILL.md'), 'x');
   write(path.join(claudeDir, 'target.txt'), 'target');
-  try {
-    fs.symlinkSync(path.join(claudeDir, 'target.txt'), path.join(claudeDir, 'skills', 's', 'link.txt'), 'file');
-  } catch {
-    t.skip('нет прав на создание симлинков');
-    return;
+  const targetDir = path.join(claudeDir, 'target-dir');
+  write(path.join(targetDir, 'inside.txt'), 'inside');
+  const link = path.join(claudeDir, 'skills', 's', 'link.txt');
+  // На Windows junction создаётся без прав администратора и тоже считается симлинком.
+  if (!makeLink(targetDir, link, 'junction')) {
+    if (!makeLink(path.join(claudeDir, 'target.txt'), link, 'file')) {
+      t.skip('нет прав на создание симлинков');
+      return;
+    }
   }
   const inv = scanClaude(claudeDir);
   assert.deepEqual(inv.skills[0].files.map((f) => f.path), ['SKILL.md']);
   assert.ok(inv.warnings.some((w) => /симлинк/i.test(w)));
+});
+
+test('симлинк SKILL.md и симлинк-каталог скилла пропускаются с предупреждением', (t) => {
+  const root = tmp(t);
+  const claudeDir = path.join(root, '.claude');
+  const targetDir = path.join(root, 'shared-skill');
+  write(path.join(targetDir, 'SKILL.md'), '# shared');
+  write(path.join(root, 'shared.md'), '# shared md');
+  fs.mkdirSync(path.join(claudeDir, 'skills'), { recursive: true });
+  const linkedDir = path.join(claudeDir, 'skills', 'linked-skill');
+  const linkedSkillMd = path.join(claudeDir, 'skills', 'linked-md', 'SKILL.md');
+  fs.mkdirSync(path.dirname(linkedSkillMd), { recursive: true });
+  const okDir = makeLink(targetDir, linkedDir, 'junction') || makeLink(targetDir, linkedDir, 'dir');
+  const okMd = makeLink(targetDir, linkedSkillMd, 'junction') || makeLink(path.join(root, 'shared.md'), linkedSkillMd, 'file');
+  if (!okDir || !okMd) {
+    t.skip('нет прав на создание симлинков/junction');
+    return;
+  }
+  const inv = scanClaude(claudeDir);
+  assert.deepEqual(inv.skills, []);
+  assert.ok(inv.warnings.some((w) => w.includes('Скилл linked-skill: пропущен симлинк')));
+  assert.ok(inv.warnings.some((w) => w.includes('Скилл linked-md: пропущен симлинк SKILL.md')));
+});
+
+test('readFileLimited соблюдает лимит и тип файла', (t) => {
+  const dir = tmp(t);
+  const file = path.join(dir, 'data.json');
+  fs.writeFileSync(file, '0123456789');
+  assert.deepEqual(scanFile(file, 100), { ok: true, size: 10 });
+  assert.deepEqual(scanFile(file, 10), { ok: true, size: 10 });
+  assert.deepEqual(scanFile(file, 9), { ok: false, kind: 'limit' });
+  assert.deepEqual(scanFile(path.join(dir, 'missing'), 10), { ok: false, kind: 'missing' });
+  assert.deepEqual(scanFile(dir, 10), { ok: false, kind: 'error' });
+});
+
+test('сканер предупреждает о слишком больших конфигах и не читает их целиком', (t) => {
+  const claudeDir = path.join(tmp(t), '.claude');
+  fs.mkdirSync(claudeDir, { recursive: true });
+  // Файл больше 4 МБ: чтение должно остановиться на лимите и выдать предупреждение.
+  fs.writeFileSync(path.join(claudeDir, 'settings.json'), JSON.stringify({ pad: 'x'.repeat(4 * 1024 * 1024 + 10) }));
+  const inv = scanClaude(claudeDir);
+  assert.deepEqual(inv.skills, []);
+  assert.ok(inv.warnings.some((w) => /слишком большой/.test(w)));
+});
+
+test('сканер не обрезает список проектов на 200', (t) => {
+  const root = tmp(t);
+  const claudeDir = path.join(root, '.claude');
+  fs.mkdirSync(claudeDir, { recursive: true });
+  const projects = {};
+  for (let i = 0; i < 205; i += 1) {
+    const p = path.join(root, 'proj-' + String(i).padStart(3, '0'));
+    projects[p] = { mcpServers: { ['srv' + i]: { command: 'node', args: ['s.js'] } } };
+  }
+  fs.writeFileSync(path.join(root, '.claude.json'), JSON.stringify({ projects }));
+  const inv = scanClaude(claudeDir);
+  assert.equal(inv.projectMcpServers.length, 205);
+  assert.equal(inv.projectMcpServers[0].projectPath, path.join(root, 'proj-000'));
+  assert.equal(inv.projectMcpServers[204].projectPath, path.join(root, 'proj-204'));
 });
 
 test('скиллы с временными и некорректными именами пропускаются с предупреждением', (t) => {
