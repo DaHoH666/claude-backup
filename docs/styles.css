@@ -734,7 +734,7 @@ button { font-family: inherit; }
 }
 .gal-frame {
   position: relative;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 1180 / 820;
   border-radius: 16px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, .08);
@@ -780,7 +780,7 @@ button { font-family: inherit; }
   border-radius: 9px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, .1);
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 1180 / 820;
   background: #0c0e14;
 }
 .gt-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
@@ -980,8 +980,8 @@ button { font-family: inherit; }
   .vtab[aria-selected="true"]::before { top: 12px; bottom: 12px; }
 
   .gal { grid-template-columns: minmax(0, 1fr); }
-  .gal-thumbs { flex-direction: row; }
-  .gal-thumb { flex: 1 1 0; min-width: 0; grid-template-columns: 1fr; gap: 8px; padding: 8px; }
+  .gal-thumbs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .gal-thumb { min-width: 0; grid-template-columns: 1fr; gap: 8px; padding: 8px; }
   .gt-body small { display: none; }
   .gt-body b { font-size: 13px; }
   .gt-bar { left: 8px; right: 8px; bottom: 4px; }
@@ -1036,6 +1036,7 @@ button { font-family: inherit; }
   .sec-rows b { font-size: 15.5px; }
   .sec-rows div > span { font-size: 14.5px; }
   .gal-cap { min-height: 0; }
+  .gal-thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gal-thumb { padding: 6px; }
   .gt-body b { font-size: 12px; }
   .cross-card { padding: 16px; gap: 12px; }

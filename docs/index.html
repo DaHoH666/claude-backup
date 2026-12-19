@@ -372,18 +372,21 @@
     <section class="sec" id="shots">
       <div class="wrap">
         <h2 data-reveal>Экраны приложения</h2>
-        <p class="sec-lead" data-reveal>Три состояния одного сценария: что сохраняем, что проверяем перед восстановлением и что попадает в отчёт.</p>
+        <p class="sec-lead" data-reveal>Шесть состояний одного сценария: что сохраняем, как проверяем файл перед восстановлением и что попадает в журнал и отчёт.</p>
 
         <div class="gal" data-gallery data-reveal>
           <figure class="gal-view">
             <div class="gal-frame">
-              <img class="gal-slide is-on" src="screenshots/cb-01-backup.png" width="1440" height="900" alt="Экран «Бэкап»: список скиллов, плагинов и MCP-серверов и кнопка «Сохранить бэкап…»">
-              <img class="gal-slide" src="screenshots/cb-02-restore-preview.png" width="1440" height="900" alt="" loading="lazy" aria-hidden="true">
-              <img class="gal-slide" src="screenshots/cb-03-restore-log.png" width="1440" height="900" alt="" loading="lazy" aria-hidden="true">
+              <img class="gal-slide is-on" id="gslide-0" src="screenshots/cb-01-backup.png" width="1180" height="820" alt="Экран «Бэкап»: списки скиллов, плагинов и MCP-серверов с чекбоксами">
+              <img class="gal-slide" id="gslide-1" src="screenshots/cb-02-backup-save.png" width="1180" height="820" alt="" loading="lazy" aria-hidden="true">
+              <img class="gal-slide" id="gslide-2" src="screenshots/cb-03-restore-preview.png" width="1180" height="820" alt="" loading="lazy" aria-hidden="true">
+              <img class="gal-slide" id="gslide-3" src="screenshots/cb-04-restore-plan.png" width="1180" height="820" alt="" loading="lazy" aria-hidden="true">
+              <img class="gal-slide" id="gslide-4" src="screenshots/cb-05-restore-log.png" width="1180" height="820" alt="" loading="lazy" aria-hidden="true">
+              <img class="gal-slide" id="gslide-5" src="screenshots/cb-06-about.png" width="1180" height="820" alt="" loading="lazy" aria-hidden="true">
             </div>
             <figcaption class="gal-cap" data-cap>
               <b data-cap-title>Бэкап</b>
-              <span data-cap-text>Приложение само находит скиллы, плагины, маркетплейсы и MCP-серверы. Отметьте нужное и сохраните файл.</span>
+              <span data-cap-text>Приложение находит отдельные скиллы, плагины, маркетплейсы, MCP-серверы, агентов, команды, стили вывода и CLAUDE.md. Отметьте нужное и нажмите «Сохранить бэкап…».</span>
             </figcaption>
           </figure>
 
@@ -391,26 +394,50 @@
             <div class="gal-thumbs" role="tablist" aria-orientation="vertical" aria-label="Скриншоты приложения">
               <button class="gal-thumb is-active" type="button" role="tab" id="gthumb-0" aria-selected="true" aria-controls="gslide-0" tabindex="0"
                 data-title="Бэкап"
-                data-text="Приложение само находит скиллы, плагины, маркетплейсы и MCP-серверы. Отметьте нужное и сохраните файл."
-                data-alt="Экран «Бэкап»: список скиллов, плагинов и MCP-серверов и кнопка «Сохранить бэкап…»">
-                <span class="gt-thumb"><img src="screenshots/cb-01-backup.png" width="1440" height="900" alt="" loading="lazy"></span>
-                <span class="gt-body"><b>Бэкап</b><small>Скиллы, плагины, MCP-серверы и путь к файлу</small></span>
+                data-text="Приложение находит отдельные скиллы, плагины, маркетплейсы, MCP-серверы, агентов, команды, стили вывода и CLAUDE.md. Отметьте нужное и нажмите «Сохранить бэкап…»."
+                data-alt="Экран «Бэкап»: списки скиллов, плагинов и MCP-серверов с чекбоксами">
+                <span class="gt-thumb"><img src="screenshots/cb-01-backup.png" width="1180" height="820" alt="" loading="lazy"></span>
+                <span class="gt-body"><b>Бэкап</b><small>Скиллы, плагины, MCP-серверы и другие группы</small></span>
                 <span class="gt-bar" aria-hidden="true"></span>
               </button>
               <button class="gal-thumb" type="button" role="tab" id="gthumb-1" aria-selected="false" aria-controls="gslide-1" tabindex="-1"
-                data-title="Перед восстановлением"
-                data-text="Файл проверяется до первого действия: формат, дата, источник и сводка. Перезапись существующих скиллов выключена по умолчанию."
-                data-alt="Экран «Перед восстановлением»: сводка файла бэкапа и кнопка «Восстановить»">
-                <span class="gt-thumb"><img src="screenshots/cb-02-restore-preview.png" width="1440" height="900" alt="" loading="lazy"></span>
-                <span class="gt-body"><b>Перед восстановлением</b><small>Проверка файла, сводка и флаги</small></span>
+                data-title="Сохранение"
+                data-text="Внизу экрана — опция «Зашифровать бэкап паролем» (AES-256-GCM + scrypt) и кнопка «Сохранить бэкап…». Файл подписывается контрольной суммой SHA-256."
+                data-alt="Нижняя часть экрана «Бэкап»: опция шифрования паролем и кнопка «Сохранить бэкап…»">
+                <span class="gt-thumb"><img src="screenshots/cb-02-backup-save.png" width="1180" height="820" alt="" loading="lazy"></span>
+                <span class="gt-body"><b>Сохранение</b><small>Шифрование паролем и кнопка сохранения</small></span>
                 <span class="gt-bar" aria-hidden="true"></span>
               </button>
               <button class="gal-thumb" type="button" role="tab" id="gthumb-2" aria-selected="false" aria-controls="gslide-2" tabindex="-1"
+                data-title="Проверка файла"
+                data-text="Открытый файл проверяется до первого действия: сводка по типам, контрольная сумма SHA-256 и план по каждому пункту — что будет установлено, что уже есть и где конфликт."
+                data-alt="Экран «Восстановление»: сводка файла, подтверждение контрольной суммы SHA-256 и группы плана">
+                <span class="gt-thumb"><img src="screenshots/cb-03-restore-preview.png" width="1180" height="820" alt="" loading="lazy"></span>
+                <span class="gt-body"><b>Проверка файла</b><small>Сводка, SHA-256 и группы плана</small></span>
+                <span class="gt-bar" aria-hidden="true"></span>
+              </button>
+              <button class="gal-thumb" type="button" role="tab" id="gthumb-3" aria-selected="false" aria-controls="gslide-3" tabindex="-1"
+                data-title="План и конфликты"
+                data-text="MCP-сервер с тем же именем, но другим определением помечается как конфликт и заменяется только по явной галочке «Заменить MCP-сервер». Рядом — параметры восстановления и кнопка «Восстановить»."
+                data-alt="Конец плана восстановления: конфликт MCP-сервера github с галочкой «Заменить MCP-сервер», параметры и кнопка «Восстановить»">
+                <span class="gt-thumb"><img src="screenshots/cb-04-restore-plan.png" width="1180" height="820" alt="" loading="lazy"></span>
+                <span class="gt-body"><b>План и конфликты</b><small>Конфликт MCP-сервера, параметры и «Восстановить»</small></span>
+                <span class="gt-bar" aria-hidden="true"></span>
+              </button>
+              <button class="gal-thumb" type="button" role="tab" id="gthumb-4" aria-selected="false" aria-controls="gslide-4" tabindex="-1"
                 data-title="Журнал и отчёт"
-                data-text="Команды Claude CLI и итог по каждому шагу. Определения MCP-серверов в журнале замаскированы."
-                data-alt="Экран «Журнал и отчёт»: построчный лог команд и итоговая сводка восстановления">
-                <span class="gt-thumb"><img src="screenshots/cb-03-restore-log.png" width="1440" height="900" alt="" loading="lazy"></span>
-                <span class="gt-body"><b>Журнал и отчёт</b><small>Команды CLI и результат по шагам</small></span>
+                data-text="Построчный журнал команд Claude Code — определения MCP-серверов замаскированы: claude mcp add-json github &lt;...&gt;. Ниже начинается отчёт: восстановлено 12, пропущено 12, ошибок 0."
+                data-alt="Экран «Восстановление» после запуска: журнал команд Claude CLI и начало отчёта «Восстановлено: 12 · Пропущено: 12 · Ошибок: 0»">
+                <span class="gt-thumb"><img src="screenshots/cb-05-restore-log.png" width="1180" height="820" alt="" loading="lazy"></span>
+                <span class="gt-body"><b>Журнал и отчёт</b><small>Команды CLI, маскировка MCP и итог</small></span>
+                <span class="gt-bar" aria-hidden="true"></span>
+              </button>
+              <button class="gal-thumb" type="button" role="tab" id="gthumb-5" aria-selected="false" aria-controls="gslide-5" tabindex="-1"
+                data-title="О программе"
+                data-text="Версия 1.2.1 и формат бэкапа v2, ссылки на репозиторий и релизы. Проверка обновлений идёт только по нажатию, а диагностика для багрепорта не содержит ключей и содержимого MCP-серверов."
+                data-alt="Окно «О программе»: версия 1.2.1, формат бэкапа v2, проверка обновлений и кнопка «Скопировать диагностику»">
+                <span class="gt-thumb"><img src="screenshots/cb-06-about.png" width="1180" height="820" alt="" loading="lazy"></span>
+                <span class="gt-body"><b>О программе</b><small>Версия 1.2.1, обновления и диагностика</small></span>
                 <span class="gt-bar" aria-hidden="true"></span>
               </button>
             </div>
