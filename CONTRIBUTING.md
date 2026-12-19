@@ -4,7 +4,7 @@
 
 ## Разработка
 
-Нужны Node.js 22+ и npm (в CI проверяются Node 22 и 24; `tar` 8.1.10 из `overrides` требует Node >= 22).
+Нужны Node.js 22.12+ и npm (в CI проверяются Node 22 и 24; `@electron/asar` 4 и `tar` 8 из `overrides` требуют Node >= 22.12).
 
 ```powershell
 npm install
@@ -13,6 +13,8 @@ npm test       # модульные тесты (node --test)
 ```
 
 Если бинарник Electron не скачался: `node node_modules\electron\install.js`.
+
+Файл `.npmrc` (`legacy-peer-deps=true`) и блок `overrides` в `package.json` нужны, чтобы `npm audit` на `electron-builder` 26.x был чистым (закрывают dev-зависимости `glob`, `minimatch`, `@electron/asar`, `semver`); не удаляйте их без замены. Подробности — в `SECURITY.md`.
 
 ## Процесс
 

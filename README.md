@@ -84,7 +84,7 @@ Get-FileHash .\Claude-Backup-1.2.1-win-x64.exe -Algorithm SHA256
 
 ## Установка и запуск из исходников
 
-Нужны Node.js 22+ и npm (CI проверяет Node 22 и 24; `tar` 8.1.10 из `overrides` требует Node >= 22).
+Нужны Node.js 22.12+ и npm (CI проверяет Node 22 и 24; `@electron/asar` 4 и `tar` 8 из `overrides` требуют Node >= 22.12).
 
 ```powershell
 npm install
